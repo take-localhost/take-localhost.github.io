@@ -319,6 +319,16 @@
       margin: 0 0 14px;
     }
 
+    .post-content img.post-img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 16px auto;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+    }
+
     .post-content ul,
     .post-content ol {
       margin: 0 0 16px;
@@ -462,6 +472,21 @@
   <script>
     const POSTS_DIR = "./posts";
 
+    function stripHtmlComments(text) {
+      return text.replace(/<!--[\s\S]*?-->/g, "");
+    }
+
+    function resolveImageSrc(rawSrc) {
+      const src = rawSrc.trim();
+      if (/^(https?:\/\/|data:|blob:)/i.test(src)) {
+        return src;
+      }
+      // 記事ファイル（posts/xxx.md）基準の相対パスをサイトルート基準へ解決
+      const baseDir = new URL(".", window.location.href);
+      const postBaseUrl = new URL("posts/", baseDir);
+      return new URL(src, postBaseUrl).href;
+    }
+
     // Frontmatter parser
     function parseMarkdownPost(rawText, fileName) {
       const match = rawText.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n?([\s\S]*)$/);
@@ -489,8 +514,10 @@
         }
       }
 
-      const plainExcerpt = body
+      const cleanBodyForExcerpt = stripHtmlComments(body)
         .replace(/```[\s\S]*?```/g, "")
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
         .replace(/[#>*`_\-\[\]]/g, " ")
         .replace(/\s+/g, " ")
         .trim();
@@ -500,7 +527,7 @@
         title: meta.title || fileName.replace(/\.md$/, ""),
         date: meta.date || "",
         nodes: Array.isArray(meta.nodes) ? meta.nodes : [],
-        excerpt: meta.summary || plainExcerpt,
+        excerpt: meta.summary || cleanBodyForExcerpt,
         body
       };
     }
@@ -515,16 +542,50 @@
     }
 
     function renderInlineMarkdown(text) {
-      let s = escapeHtml(text);
-      s = s.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
-      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-      return s;
+      const tokens = [];
+      const stash = (html) => {
+        const key = `@@INLINE_${tokens.length}@@`;
+        tokens.push(html);
+        return key;
+      };
+
+      let working = text;
+
+      // 1. インラインコード `...` を先に退避
+      working = working.replace(/`([^`]+)`/g, (_, code) => {
+        return stash(`<code class="inline-code">${escapeHtml(code)}</code>`);
+      });
+
+      // 2. 画像 ![alt](src) を退避（リンクより先に処理）
+      working = working.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g, (_, alt, src, title) => {
+        const resolvedSrc = resolveImageSrc(src);
+        const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
+        return stash(
+          `<img class="post-img" src="${escapeHtml(resolvedSrc)}" alt="${escapeHtml(alt)}"${titleAttr} loading="lazy" />`
+        );
+      });
+
+      // 3. リンク [text](url) を退避
+      working = working.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
+        return stash(
+          `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
+        );
+      });
+
+      // 4. 残りのテキストをエスケープしつつ太字 **...** を変換
+      let out = escapeHtml(working);
+      out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+
+      // 5. 退避したHTMLを復元
+      out = out.replace(/@@INLINE_(\d+)@@/g, (_, idx) => tokens[Number(idx)] || "");
+      return out;
     }
 
     function renderMarkdown(md) {
       const codeBlocks = [];
-      const textWithPlaceholders = md.replace(/```([a-zA-Z0-9_-]*)\r?\n([\s\S]*?)```/g, (_, lang, code) => {
+      const withoutComments = stripHtmlComments(md);
+
+      const textWithPlaceholders = withoutComments.replace(/```([a-zA-Z0-9_-]*)\r?\n([\s\S]*?)```/g, (_, lang, code) => {
         const idx = codeBlocks.length;
         codeBlocks.push({ lang: lang || "text", code: code.replace(/\r?\n$/, "") });
         return `\n@@CODE_BLOCK_${idx}@@\n`;
@@ -562,6 +623,19 @@
 
         if (!line) {
           closeList();
+          continue;
+        }
+
+        // 画像単体行は段落 <p> ではなくそのまま描画
+        const standaloneImgMatch = line.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/);
+        if (standaloneImgMatch) {
+          closeList();
+          const [, alt, src, title] = standaloneImgMatch;
+          const resolvedSrc = resolveImageSrc(src);
+          const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
+          html.push(
+            `<img class="post-img" src="${escapeHtml(resolvedSrc)}" alt="${escapeHtml(alt)}"${titleAttr} loading="lazy" />`
+          );
           continue;
         }
 
