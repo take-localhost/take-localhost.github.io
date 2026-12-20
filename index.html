@@ -111,7 +111,7 @@
       overflow: hidden;
       border: 1px solid var(--line);
       background:
-        radial-gradient(circle at 50% 45%, rgba(104, 181, 232, 0.09), transparent 65%),
+        radial-gradient(circle at 50% 50%, rgba(104, 181, 232, 0.08), transparent 70%),
         linear-gradient(180deg, #0d131f 0%, #090c12 100%);
       touch-action: none;
     }
@@ -170,61 +170,6 @@
       background: var(--sys-soft);
     }
 
-    .mini-term {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid rgba(94, 234, 212, 0.26);
-      background: linear-gradient(180deg, rgba(94, 234, 212, 0.06), rgba(8, 11, 16, 0.95));
-      font-family: var(--mono);
-      font-size: 12px;
-      line-height: 1.6;
-      animation: termFadeIn 0.18s ease-out;
-    }
-
-    @keyframes termFadeIn {
-      from { opacity: 0; transform: translateY(-4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .mini-term-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 4px;
-      color: var(--sys);
-    }
-
-    .mini-term-cmd { font-weight: 600; }
-
-    .mini-term-controls {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .mini-term-btn {
-      appearance: none;
-      border: 1px solid rgba(94, 234, 212, 0.25);
-      background: rgba(17, 22, 34, 0.8);
-      color: var(--ink-muted);
-      font-family: var(--mono);
-      font-size: 10.5px;
-      padding: 1px 7px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    .mini-term-btn:hover { color: var(--sys); }
-
-    .mini-term-out {
-      color: #d6e4ff;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
     .filter-bar {
       display: flex;
       gap: 8px;
@@ -258,7 +203,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-top: 16px;
+      margin-top: 14px;
       padding-bottom: 8px;
       border-bottom: 1px solid var(--line);
       font-family: var(--mono);
@@ -521,17 +466,6 @@
             <button id="resetBtn" class="reset-btn" type="button">reset</button>
           </div>
         </div>
-        <div id="miniTerm" class="mini-term" style="display: none;">
-          <div class="mini-term-head">
-            <span id="miniTermCmd" class="mini-term-cmd">take@localhost:~$ whoami</span>
-            <div class="mini-term-controls">
-              <button id="miniTermNext" class="mini-term-btn" type="button">next cmd</button>
-              <button id="miniTermOpen" class="mini-term-btn" type="button">open full</button>
-              <button id="miniTermClose" class="mini-term-btn" type="button">×</button>
-            </div>
-          </div>
-          <div id="miniTermOut" class="mini-term-out"></div>
-        </div>
       </section>
 
       <div id="filterBar" class="filter-bar" style="display: none;"></div>
@@ -558,7 +492,6 @@
   <script>
     const POSTS_DIR = "./posts";
     const WHOAMI_FILE = "whoami.md";
-    const CORE_NODE_ID = "root";
 
     const FALLBACK_WHOAMI = {
       file: WHOAMI_FILE,
@@ -577,21 +510,12 @@
         "```",
         "",
         "このサイトは Markdown を `posts/` に置くだけで育つ個人ナレッジベース。",
-        "中心の `root` ノードや先頭の `SYS` エントリから、この vault の前提と記録を辿れるようにしている。",
+        "先頭の `SYS` エントリから、この vault の前提と記録を辿れるようにしている。",
         "",
         "- `posts/whoami.md` を置くと、この内容がそちらに差し替わる",
-        "- 通常のトピックノードをタップすると記事を絞り込める"
+        "- トピックノードをタップすると記事を絞り込める"
       ].join("\n")
     };
-
-    function getShellSnippets(articleList, nodeCount) {
-      return [
-        { cmd: "whoami", out: "take — Android / Linux / Security / Local LLM tinkering & notes" },
-        { cmd: "uname -a", out: "VaultOS 6.12-exp-log #1 SMP aarch64/x86_64 GNU/Markdown" },
-        { cmd: "uptime", out: `route: Seoul -> Kamakura -> Tokyo -> Murdoch | ${articleList.length} logs, ${nodeCount} topic nodes` },
-        { cmd: "cat ~/.motto", out: "Clean modularity over bloat. Own your stack, log what matters." }
-      ];
-    }
 
     function stripHtmlComments(text) {
       return text.replace(/<!--[\s\S]*?-->/g, "");
@@ -819,62 +743,87 @@
       return loaded.filter(Boolean);
     }
 
+    // Topology 1: Tag co-occurrence graph (no central ROOT)
     function buildTagGraph(articleList) {
       const nodeMap = new Map();
       const edgeMap = new Map();
 
-      const ensureNode = (label, isCore = false) => {
+      const ensureNode = (label) => {
         if (!nodeMap.has(label)) {
           nodeMap.set(label, {
-            id: label, label, kind: isCore ? "core" : "tag",
-            count: 0, isCore, x: 0, y: 0, vx: 0, vy: 0, r: isCore ? 21 : 16,
-            phase: Math.random() * Math.PI * 2,
-            speed: isCore ? 0.0007 : 0.0011 + Math.random() * 0.0007
+            id: label,
+            label,
+            kind: "tag",
+            count: 0,
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            r: 16,
+            phase: Math.random() * Math.PI * 2
           });
         }
         return nodeMap.get(label);
       };
 
-      const addEdge = (a, b, isHub = false) => {
+      const addEdge = (a, b) => {
         if (a === b) return;
         const pair = [a, b].sort();
         const key = `${pair[0]}--${pair[1]}`;
-        edgeMap.set(key, { source: pair[0], target: pair[1], isHub, weight: (edgeMap.get(key)?.weight || 0) + 1 });
+        edgeMap.set(key, {
+          source: pair[0],
+          target: pair[1],
+          weight: (edgeMap.get(key)?.weight || 0) + 1
+        });
       };
 
-      const coreNode = ensureNode(CORE_NODE_ID, true);
       for (const art of articleList) {
         const uniqueNodes = [...new Set(art.nodes || [])];
-        for (const n of uniqueNodes) { ensureNode(n, false).count += 1; addEdge(CORE_NODE_ID, n, true); }
+        for (const n of uniqueNodes) ensureNode(n).count += 1;
         for (let i = 0; i < uniqueNodes.length; i++) {
-          for (let j = i + 1; j < uniqueNodes.length; j++) addEdge(uniqueNodes[i], uniqueNodes[j], false);
+          for (let j = i + 1; j < uniqueNodes.length; j++) addEdge(uniqueNodes[i], uniqueNodes[j]);
         }
       }
 
       const nodes = [...nodeMap.values()].map((n) => ({
-        ...n, r: n.isCore ? 21 : Math.min(23, Math.max(15, 14 + n.count * 2))
+        ...n,
+        r: Math.min(24, Math.max(15, 14 + n.count * 2.2))
       }));
-      coreNode.r = 21;
+
       return { nodes, edges: [...edgeMap.values()] };
     }
 
-    function buildArticleTreeGraph(articleList) {
-      const nodes = [{
-        id: CORE_NODE_ID, label: CORE_NODE_ID, kind: "core", isCore: true,
-        x: 0, y: 0, vx: 0, vy: 0, r: 21, phase: 0, speed: 0.0007
-      }];
-      const edges = [];
+    // Topology 2: Article graph linked by shared tags (no central ROOT)
+    function buildArticleGraph(articleList) {
+      const nodes = articleList.map((art, idx) => ({
+        id: `post:${art.file}`,
+        label: art.file.replace(/\.md$/, "").slice(0, 12),
+        fullTitle: art.title,
+        file: art.file,
+        tags: art.nodes || [],
+        kind: "post",
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        r: 16,
+        phase: idx * 0.9
+      }));
 
-      articleList.forEach((art, idx) => {
-        const shortLabel = art.file.replace(/\.md$/, "").slice(0, 12);
-        const nodeId = `post:${art.file}`;
-        nodes.push({
-          id: nodeId, label: shortLabel, fullTitle: art.title, file: art.file,
-          kind: "post", isCore: false, x: 0, y: 0, vx: 0, vy: 0, r: 15,
-          phase: idx * 0.9, speed: 0.001 + (idx % 4) * 0.0002
-        });
-        edges.push({ source: CORE_NODE_ID, target: nodeId, isHub: true, weight: 1 });
-      });
+      const edges = [];
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const shared = nodes[i].tags.filter((t) => nodes[j].tags.includes(t));
+          if (shared.length > 0) {
+            edges.push({
+              source: nodes[i].id,
+              target: nodes[j].id,
+              weight: shared.length
+            });
+          }
+        }
+      }
+
       return { nodes, edges };
     }
 
@@ -884,8 +833,6 @@
     let graphData = { nodes: [], edges: [] };
     let selectedNode = null;
     let mode = "graph";
-    let shellIndex = -1;
-    let rippleTime = -9999;
 
     const brandHome = document.getElementById("brandHome");
     const footerWhoami = document.getElementById("footerWhoami");
@@ -903,12 +850,6 @@
     const selectionInfo = document.getElementById("selectionInfo");
     const topoBtn = document.getElementById("topoBtn");
     const resetBtn = document.getElementById("resetBtn");
-    const miniTerm = document.getElementById("miniTerm");
-    const miniTermCmd = document.getElementById("miniTermCmd");
-    const miniTermOut = document.getElementById("miniTermOut");
-    const miniTermNext = document.getElementById("miniTermNext");
-    const miniTermOpen = document.getElementById("miniTermOpen");
-    const miniTermClose = document.getElementById("miniTermClose");
     const stage = document.getElementById("graphStage");
     const canvas = document.getElementById("graphCanvas");
     const ctx = canvas.getContext("2d");
@@ -916,33 +857,26 @@
     let width = 0;
     let height = 0;
 
-    function rebuildGraph(preservePositions = false) {
-      const prevCoords = new Map(graphData.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
-      graphData = graphTopology === "tree" ? buildArticleTreeGraph(articles) : buildTagGraph(articles);
-      if (preservePositions) {
-        graphData.nodes.forEach((n) => {
-          const old = prevCoords.get(n.id);
-          if (old) { n.x = old.x; n.y = old.y; }
-        });
-      }
-      layoutGraphNodes();
-    }
-
-    function layoutGraphNodes() {
+    function seedPositions() {
       if (!width || !height) return;
-      const outerNodes = graphData.nodes.filter((n) => !n.isCore);
-      graphData.nodes.forEach((n) => {
-        if (n.isCore && n.x === 0 && n.y === 0) {
-          n.x = width * 0.5;
-          n.y = height * 0.5;
-        } else if (!n.isCore && n.x === 0 && n.y === 0) {
-          const idx = outerNodes.indexOf(n);
-          const angle = (idx / Math.max(1, outerNodes.length)) * Math.PI * 2 - Math.PI / 2;
-          const rad = Math.min(width, height) * (graphTopology === "tree" ? 0.35 : 0.33);
-          n.x = width * 0.5 + Math.cos(angle) * rad;
-          n.y = height * 0.5 + Math.sin(angle) * rad;
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      const count = Math.max(1, graphData.nodes.length);
+      const rad = Math.min(width, height) * 0.3;
+
+      graphData.nodes.forEach((n, idx) => {
+        if (n.x === 0 && n.y === 0) {
+          const angle = (idx / count) * Math.PI * 2 - Math.PI / 2;
+          const jitter = ((idx % 3) - 1) * 10;
+          n.x = cx + Math.cos(angle) * (rad + jitter);
+          n.y = cy + Math.sin(angle) * (rad + jitter);
         }
       });
+    }
+
+    function rebuildGraph() {
+      graphData = graphTopology === "tree" ? buildArticleGraph(articles) : buildTagGraph(articles);
+      seedPositions();
     }
 
     function resizeCanvas() {
@@ -954,33 +888,14 @@
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      layoutGraphNodes();
-    }
-
-    function triggerRootAction() {
-      rippleTime = performance.now();
-      const tagCount = new Set(articles.flatMap((a) => a.nodes || [])).size;
-      const snippets = getShellSnippets(articles, tagCount);
-      shellIndex = (shellIndex + 1) % snippets.length;
-      const current = snippets[shellIndex];
-
-      miniTermCmd.textContent = `take@localhost:~$ ${current.cmd}`;
-      miniTermOut.textContent = current.out;
-      miniTerm.style.display = "block";
-
-      graphTopology = graphTopology === "tags" ? "tree" : "tags";
-      selectedNode = null;
-      topoBtn.textContent = graphTopology;
-      topoBtn.classList.toggle("is-tree", graphTopology === "tree");
-      rebuildGraph(false);
-      updateHUD();
-      renderLogs();
-      renderFilterChips();
+      seedPositions();
     }
 
     function setSelectedNode(node) {
-      if (node.isCore || node.id === CORE_NODE_ID) { triggerRootAction(); return; }
-      if (node.kind === "post" && node.file) { openPost(node.file, true); return; }
+      if (node.kind === "post" && node.file) {
+        openPost(node.file, true);
+        return;
+      }
       selectedNode = selectedNode === node.id ? null : node.id;
       updateHUD();
       renderLogs();
@@ -991,7 +906,7 @@
       if (selectedNode) {
         selectionInfo.innerHTML = `node: <strong>${escapeHtml(selectedNode)}</strong>`;
       } else if (graphTopology === "tree") {
-        selectionInfo.innerHTML = `tree: <strong class="is-sys">root → ${articles.length} posts</strong>`;
+        selectionInfo.innerHTML = `notes: <strong class="is-sys">${articles.length} linked posts</strong>`;
       } else {
         selectionInfo.innerHTML = `all entries — <span>tap or drag node</span>`;
       }
@@ -1123,7 +1038,7 @@
           graphTopology = "tags";
           topoBtn.textContent = "tags";
           topoBtn.classList.remove("is-tree");
-          rebuildGraph(false);
+          rebuildGraph();
           selectedNode = tag.dataset.node;
           updateHUD();
           renderLogs();
@@ -1152,24 +1067,12 @@
       else showHome(true);
     });
 
-    miniTermNext.addEventListener("click", () => {
-      const tagCount = new Set(articles.flatMap((a) => a.nodes || [])).size;
-      const snippets = getShellSnippets(articles, tagCount);
-      shellIndex = (shellIndex + 1) % snippets.length;
-      miniTermCmd.textContent = `take@localhost:~$ ${snippets[shellIndex].cmd}`;
-      miniTermOut.textContent = snippets[shellIndex].out;
-    });
-
-    miniTermOpen.addEventListener("click", () => openPost(WHOAMI_FILE, true));
-    miniTermClose.addEventListener("click", () => { miniTerm.style.display = "none"; });
-
     topoBtn.addEventListener("click", () => {
-      rippleTime = performance.now();
       graphTopology = graphTopology === "tags" ? "tree" : "tags";
       selectedNode = null;
       topoBtn.textContent = graphTopology;
       topoBtn.classList.toggle("is-tree", graphTopology === "tree");
-      rebuildGraph(false);
+      rebuildGraph();
       updateHUD();
       renderLogs();
       renderFilterChips();
@@ -1201,24 +1104,30 @@
 
     resetBtn.addEventListener("click", () => {
       selectedNode = null;
-      miniTerm.style.display = "none";
-      shellIndex = -1;
       if (graphTopology !== "tags") {
         graphTopology = "tags";
         topoBtn.textContent = "tags";
         topoBtn.classList.remove("is-tree");
-        rebuildGraph(false);
+        rebuildGraph();
       }
-      const core = graphData.nodes.find((n) => n.isCore);
-      if (core) { core.x = width * 0.5; core.y = height * 0.5; core.vx = 0; core.vy = 0; }
+      graphData.nodes.forEach((n, idx) => {
+        const angle = (idx / Math.max(1, graphData.nodes.length)) * Math.PI * 2 - Math.PI / 2;
+        const rad = Math.min(width, height) * 0.28;
+        n.vx = Math.cos(angle) * 1.4;
+        n.vy = Math.sin(angle) * 1.4;
+        n.x = width * 0.5 + Math.cos(angle) * rad;
+        n.y = height * 0.5 + Math.sin(angle) * rad;
+      });
       updateHUD();
       renderLogs();
       renderFilterChips();
     });
 
+    // Pointer interaction with inertia on release
     let hoveredNode = null;
     let draggingNode = null;
     let pointerDownPos = { x: 0, y: 0 };
+    let lastDragPos = { x: 0, y: 0 };
     let movedDistance = 0;
 
     function getPointerPos(e) {
@@ -1237,6 +1146,7 @@
     canvas.addEventListener("pointerdown", (e) => {
       const pos = getPointerPos(e);
       pointerDownPos = pos;
+      lastDragPos = pos;
       movedDistance = 0;
       const hit = hitTest(pos.x, pos.y);
       if (hit) {
@@ -1255,11 +1165,13 @@
         return;
       }
       movedDistance += Math.hypot(pos.x - pointerDownPos.x, pos.y - pointerDownPos.y);
-      pointerDownPos = pos;
-      draggingNode.x = Math.max(draggingNode.r + 10, Math.min(width - draggingNode.r - 10, pos.x));
-      draggingNode.y = Math.max(draggingNode.r + 10, Math.min(height - draggingNode.r - 10, pos.y));
-      draggingNode.vx = 0;
-      draggingNode.vy = 0;
+      const dx = pos.x - lastDragPos.x;
+      const dy = pos.y - lastDragPos.y;
+      lastDragPos = pos;
+      draggingNode.vx = dx * 0.65;
+      draggingNode.vy = dy * 0.65;
+      draggingNode.x = Math.max(draggingNode.r + 12, Math.min(width - draggingNode.r - 12, pos.x));
+      draggingNode.y = Math.max(draggingNode.r + 12, Math.min(height - draggingNode.r - 12, pos.y));
     });
 
     canvas.addEventListener("pointerup", () => {
@@ -1274,87 +1186,79 @@
       canvas.style.cursor = "default";
     });
 
+    // Obsidian-style smooth force simulation (sub-stepped)
     const nodeById = () => new Map(graphData.nodes.map((n) => [n.id, n]));
 
-    function stepPhysics(time) {
+    function stepPhysics(time, dt) {
       const map = nodeById();
       const cx = width * 0.5;
       const cy = height * 0.5;
-      const core = map.get(CORE_NODE_ID);
-      const anchorX = core ? core.x : cx;
-      const anchorY = core ? core.y : cy;
+      const steps = 2;
+      const scale = Math.min(dt, 32) / 16.667 / steps;
 
-      for (const n of graphData.nodes) {
-        if (n === draggingNode) continue;
-        if (n.isCore) {
-          // Gentle spring back toward canvas center after dragging
-          n.vx += (cx - n.x) * 0.0018;
-          n.vy += (cy - n.y) * 0.0018;
-          n.vx *= 0.88;
-          n.vy *= 0.88;
-          n.x += n.vx;
-          n.y += n.vy;
-          const pad = n.r + 12;
-          n.x = Math.max(pad, Math.min(width - pad, n.x));
-          n.y = Math.max(pad, Math.min(height - pad, n.y));
-          continue;
+      for (let s = 0; s < steps; s++) {
+        // 1. Repel force (smooth inverse distance)
+        const nodes = graphData.nodes;
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            let dx = b.x - a.x;
+            let dy = b.y - a.y;
+            const distSq = dx * dx + dy * dy + 16;
+            const dist = Math.sqrt(distSq);
+            const minSep = a.r + b.r + 36;
+            const repel = (minSep * minSep) / distSq * 0.032 * scale;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            if (a !== draggingNode) { a.vx -= nx * repel; a.vy -= ny * repel; }
+            if (b !== draggingNode) { b.vx += nx * repel; b.vy += ny * repel; }
+          }
         }
-        const floatX = Math.cos(time * n.speed + n.phase) * 0.011;
-        const floatY = Math.sin(time * n.speed * 0.85 + n.phase * 1.3) * 0.013;
-        n.vx += floatX + (anchorX - n.x) * 0.00018;
-        n.vy += floatY + (anchorY - n.y) * 0.00018;
-      }
 
-      for (let i = 0; i < graphData.nodes.length; i++) {
-        for (let j = i + 1; j < graphData.nodes.length; j++) {
-          const a = graphData.nodes[i];
-          const b = graphData.nodes[j];
+        // 2. Link spring force
+        const idealLen = Math.min(width, height) * (graphTopology === "tree" ? 0.34 : 0.38);
+        for (const edge of graphData.edges) {
+          const a = map.get(edge.source);
+          const b = map.get(edge.target);
+          if (!a || !b) continue;
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const dist = Math.hypot(dx, dy) || 1;
-          const minDist = a.r + b.r + (graphTopology === "tree" ? 26 : 32);
-          if (dist < minDist) {
-            const force = ((minDist - dist) / minDist) * 0.04;
-            const nx = dx / dist;
-            const ny = dy / dist;
-            if (a !== draggingNode) { a.vx -= nx * force * (a.isCore ? 0.35 : 1); a.vy -= ny * force * (a.isCore ? 0.35 : 1); }
-            if (b !== draggingNode) { b.vx += nx * force * (b.isCore ? 0.35 : 1); b.vy += ny * force * (b.isCore ? 0.35 : 1); }
-          }
+          const targetLen = Math.max(44, idealLen - Math.min(24, edge.weight * 5));
+          const diff = (dist - targetLen) * 0.0085 * scale;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          if (a !== draggingNode) { a.vx += nx * diff; a.vy += ny * diff; }
+          if (b !== draggingNode) { b.vx -= nx * diff; b.vy -= ny * diff; }
         }
-      }
 
-      const idealLen = Math.min(width, height) * (graphTopology === "tree" ? 0.35 : 0.36);
-      for (const edge of graphData.edges) {
-        const a = map.get(edge.source);
-        const b = map.get(edge.target);
-        if (!a || !b) continue;
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        const diff = (dist - idealLen) * (edge.isHub ? 0.00026 : 0.00045);
-        const nx = dx / dist;
-        const ny = dy / dist;
-        if (a !== draggingNode && !a.isCore) { a.vx += nx * diff; a.vy += ny * diff; }
-        if (b !== draggingNode && !b.isCore) { b.vx -= nx * diff; b.vy -= ny * diff; }
-      }
+        // 3. Center gravity + subtle organic drift + damping
+        for (const n of nodes) {
+          if (n === draggingNode) continue;
+          const driftX = Math.cos(time * 0.0008 + n.phase) * 0.012 * scale;
+          const driftY = Math.sin(time * 0.0007 + n.phase * 1.37) * 0.012 * scale;
+          n.vx += ((cx - n.x) * 0.0032 + driftX) * scale;
+          n.vy += ((cy - n.y) * 0.0032 + driftY) * scale;
 
-      const damping = 0.91;
-      for (const n of graphData.nodes) {
-        if (n.isCore || n === draggingNode) continue;
-        n.vx *= damping;
-        n.vy *= damping;
-        n.x += n.vx;
-        n.y += n.vy;
+          const damping = Math.pow(0.92, scale);
+          n.vx *= damping;
+          n.vy *= damping;
 
-        const pad = n.r + 12;
-        if (n.x < pad) { n.x = pad; n.vx = Math.abs(n.vx) * 0.4; }
-        if (n.x > width - pad) { n.x = width - pad; n.vx = -Math.abs(n.vx) * 0.4; }
-        if (n.y < pad) { n.y = pad; n.vy = Math.abs(n.vy) * 0.4; }
-        if (n.y > height - pad) { n.y = height - pad; n.vy = -Math.abs(n.vy) * 0.4; }
+          n.x += n.vx * scale;
+          n.y += n.vy * scale;
+
+          // Soft boundary bounce
+          const pad = n.r + 14;
+          if (n.x < pad) { n.x = pad; n.vx = Math.abs(n.vx) * 0.45; }
+          if (n.x > width - pad) { n.x = width - pad; n.vx = -Math.abs(n.vx) * 0.45; }
+          if (n.y < pad) { n.y = pad; n.vy = Math.abs(n.vy) * 0.45; }
+          if (n.y > height - pad) { n.y = height - pad; n.vy = -Math.abs(n.vy) * 0.45; }
+        }
       }
     }
 
-    function drawGraph(time = 0) {
+    function drawGraph() {
       ctx.clearRect(0, 0, width, height);
       const map = nodeById();
       const focusId = selectedNode || hoveredNode?.id || null;
@@ -1368,22 +1272,7 @@
         }
       }
 
-      const rippleAge = time - rippleTime;
-      if (rippleAge >= 0 && rippleAge < 700) {
-        const core = map.get(CORE_NODE_ID);
-        if (core) {
-          const progress = rippleAge / 700;
-          const maxR = Math.max(width, height) * 0.55;
-          ctx.save();
-          ctx.strokeStyle = `rgba(94, 234, 212, ${(1 - progress) * 0.45})`;
-          ctx.lineWidth = 2 * (1 - progress);
-          ctx.beginPath();
-          ctx.arc(core.x, core.y, core.r + progress * maxR, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
+      // Edges
       for (const e of graphData.edges) {
         const a = map.get(e.source);
         const b = map.get(e.target);
@@ -1393,104 +1282,62 @@
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
-        if (e.isHub) {
-          ctx.strokeStyle = highlighted
-            ? (graphTopology === "tree" ? "rgba(94, 234, 212, 0.34)" : "rgba(94, 234, 212, 0.22)")
-            : "rgba(94, 234, 212, 0.03)";
-          ctx.lineWidth = highlighted ? 1.25 : 0.8;
-        } else {
-          ctx.strokeStyle = highlighted
-            ? `rgba(104, 181, 232, ${Math.min(0.55, 0.2 + e.weight * 0.09)})`
-            : "rgba(230, 235, 245, 0.035)";
-          ctx.lineWidth = highlighted ? 1.2 + Math.min(2, e.weight * 0.5) : 0.9;
-        }
+        ctx.strokeStyle = highlighted
+          ? `rgba(104, 181, 232, ${Math.min(0.58, 0.22 + e.weight * 0.1)})`
+          : "rgba(230, 235, 245, 0.04)";
+        ctx.lineWidth = highlighted ? 1.2 + Math.min(2, e.weight * 0.5) : 0.85;
         ctx.stroke();
       }
 
+      // Nodes
       for (const n of graphData.nodes) {
         const isSelected = selectedNode === n.id;
         const isHovered = hoveredNode?.id === n.id;
-        const isActive = !focusId || connected.has(n.id) || n.isCore;
+        const isActive = !focusId || connected.has(n.id);
+        const isPost = n.kind === "post";
 
         ctx.save();
         ctx.globalAlpha = isActive ? 1 : 0.22;
 
-        if (n.isCore) {
-          const pulse = 1 + Math.sin(time * 0.0024) * 0.08;
-          const grad = ctx.createRadialGradient(n.x, n.y, n.r * 0.2, n.x, n.y, n.r * 2.1 * pulse);
-          grad.addColorStop(0, "rgba(94, 234, 212, 0.34)");
-          grad.addColorStop(1, "rgba(94, 234, 212, 0)");
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, n.r * 2.1 * pulse, 0, Math.PI * 2);
-          ctx.fill();
+        const radius = isHovered ? n.r * 1.09 : n.r;
+        const glowColor = isPost ? "94, 234, 212" : "104, 181, 232";
+        const grad = ctx.createRadialGradient(n.x, n.y, radius * 0.2, n.x, n.y, radius * 1.65);
+        grad.addColorStop(0, isSelected || isHovered ? `rgba(${glowColor}, 0.36)` : `rgba(${glowColor}, 0.14)`);
+        grad.addColorStop(1, `rgba(${glowColor}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, radius * 1.65, 0, Math.PI * 2);
+        ctx.fill();
 
-          ctx.fillStyle = "#0e221d";
-          ctx.strokeStyle = isHovered ? "#8ef6e4" : "#5eead4";
-          ctx.lineWidth = isHovered ? 2.4 : 2;
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+        ctx.fillStyle = isSelected ? "#16283b" : (isPost ? "#0e1c20" : "#101724");
+        ctx.strokeStyle = isPost
+          ? (isHovered ? "#8ef6e4" : "rgba(94, 234, 212, 0.55)")
+          : (isSelected || isHovered ? "#7cc3f2" : "rgba(104, 181, 232, 0.45)");
+        ctx.lineWidth = isSelected || isHovered ? 2.1 : 1.25;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
 
-          ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, n.r + 4, 0, Math.PI * 2);
-          ctx.stroke();
+        ctx.fillStyle = isSelected || isHovered ? "#ffffff" : (isPost ? "#d2fbf3" : "#dce5f5");
+        ctx.font = `600 ${isPost ? 10 : 11}px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(n.label, n.x, n.y);
 
-          ctx.fillStyle = "#e6fffb";
-          ctx.font = `700 11px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(n.label, n.x, n.y);
-        } else if (n.kind === "post") {
-          const radius = isHovered ? n.r * 1.1 : n.r;
-          ctx.fillStyle = isHovered ? "#132925" : "#0e1a1d";
-          ctx.strokeStyle = isHovered ? "#8ef6e4" : "rgba(94, 234, 212, 0.5)";
-          ctx.lineWidth = isHovered ? 2 : 1.2;
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = isHovered ? "#ffffff" : "#c9f7ee";
-          ctx.font = `600 10px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(n.label, n.x, n.y);
-        } else {
-          const radius = isHovered ? n.r * 1.08 : n.r;
-          const grad = ctx.createRadialGradient(n.x, n.y, radius * 0.2, n.x, n.y, radius * 1.6);
-          grad.addColorStop(0, isSelected || isHovered ? "rgba(104, 181, 232, 0.38)" : "rgba(104, 181, 232, 0.14)");
-          grad.addColorStop(1, "rgba(104, 181, 232, 0)");
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, radius * 1.6, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = isSelected ? "#16283b" : "#101724";
-          ctx.strokeStyle = isSelected || isHovered ? "#7cc3f2" : "rgba(104, 181, 232, 0.42)";
-          ctx.lineWidth = isSelected || isHovered ? 2.1 : 1.2;
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = isSelected || isHovered ? "#ffffff" : "#dce5f5";
-          ctx.font = `600 11px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(n.label, n.x, n.y);
-        }
         ctx.restore();
       }
     }
 
+    let lastFrameTime = 0;
     function loop(time) {
+      if (!lastFrameTime) lastFrameTime = time;
+      const dt = time - lastFrameTime;
+      lastFrameTime = time;
+
       if (homeView.style.display !== "none" && mode === "graph") {
-        stepPhysics(time);
-        drawGraph(time);
+        stepPhysics(time, dt);
+        drawGraph();
       }
       requestAnimationFrame(loop);
     }
