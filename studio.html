@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>アトリエ — 小説・絵画・哲学</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --paper: #fbf8f2;
+      --ink: #23201c;
+      --muted: #6c655c;
+      --line: rgba(35, 32, 28, 0.14);
+      --accent: #8c4a27;
+      --accent-soft: rgba(140, 74, 39, 0.11);
+      --serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* 絵画：ギャラリーの無彩色・暗転 */
+    body[data-realm="atelier"] {
+      --bg: #15171a;
+      --paper: #1d2024;
+      --ink: #e7eaee;
+      --muted: #98a1ab;
+      --line: rgba(231, 234, 238, 0.14);
+      --accent: #c4b59b;
+      --accent-soft: rgba(196, 181, 155, 0.14);
+    }
+
+    /* 哲学：石版・苔寄りの静かな余白 */
+    body[data-realm="philosophy"] {
+      --bg: #eaede8;
+      --paper: #f6f7f4;
+      --ink: #1d2420;
+      --muted: #5b665f;
+      --line: rgba(29, 36, 32, 0.15);
+      --accent: #355c4b;
+      --accent-soft: rgba(53, 92, 75, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.85;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    .page {
+      max-width: 720px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: 24px 22px 84px;
+    }
+
+    .masthead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .site-name {
+      font-family: var(--serif);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      margin: 0;
+    }
+
+    .site-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .vault-return {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink);
+      text-decoration: none;
+      padding: 6px 12px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: var(--paper);
+    }
+
+    .vault-return:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 24px;
+      margin-top: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tab {
+      appearance: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--serif);
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      padding: 8px 2px 12px;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .index-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 22px 0 12px;
+    }
+
+    .entries {
+      display: grid;
+      gap: 14px;
+    }
+
+    .entry {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .entry:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .entry-kicker {
+      font-size: 11.5px;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .entry-title {
+      margin: 0 0 6px;
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .entry-summary {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .atelier-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .atelier-grid .entry {
+      padding: 12px;
+    }
+
+    .thumb {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+      margin-bottom: 10px;
+      background: rgba(128, 128, 128, 0.12);
+    }
+
+    .reader {
+      margin-top: 22px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 28px 26px;
+    }
+
+    .reader-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .btn-ghost {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      font-size: 12px;
+      padding: 5px 12px;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .reader-title {
+      margin: 0 0 18px;
+      font-family: var(--serif);
+      font-size: 22px;
+      letter-spacing: 0.06em;
+    }
+
+    .reader-body {
+      font-family: var(--serif);
+      font-size: 16.5px;
+      line-height: 2.1;
+      white-space: pre-wrap;
+    }
+
+    /* 小説向けの縦書き切り替え */
+    .reader-body.vertical {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      max-height: 62dvh;
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 12px 8px;
+      line-height: 2.15;
+    }
+
+    .reader-img {
+      display: block;
+      max-width: 100%;
+      max-height: 460px;
+      margin: 0 auto 20px;
+    }
+  </style>
+</head>
+<body data-realm="novel">
+  <div class="page">
+    <header class="masthead">
+      <div>
+        <h1 class="site-name" id="realmHeading">書斎・画廊</h1>
+        <div class="site-note" id="realmDesc">vault とは独立した作品索引（./works/manifest.json）</div>
+      </div>
+      <a class="vault-return" id="vaultReturn" href="./index.html">← take's vault</a>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="領域の切り替え">
+      <button class="tab active" data-realm="novel" type="button">小説</button>
+      <button class="tab" data-realm="atelier" type="button">絵画</button>
+      <button class="tab" data-realm="philosophy" type="button">哲学</button>
+    </nav>
+
+    <section id="indexSection">
+      <div class="index-meta">
+        <span id="indexSource">索引: 内蔵サンプル</span>
+        <span id="indexCount">0 件</span>
+      </div>
+      <div class="entries" id="entries"></div>
+    </section>
+
+    <article class="reader" id="reader" style="display: none;">
+      <div class="reader-toolbar">
+        <button class="btn-ghost" id="backToIndex" type="button">一覧へ戻る</button>
+        <button class="btn-ghost" id="toggleWriting" type="button" style="display: none;">縦書きに切替</button>
+      </div>
+      <div class="entry-kicker" id="readerMeta"></div>
+      <h2 class="reader-title" id="readerTitle"></h2>
+      <div id="readerMedia"></div>
+      <div class="reader-body" id="readerBody"></div>
+    </article>
+  </div>
+
+  <script>
+    const VAULT_URL = "./index.html";
+    const WORKS_MANIFEST = "./works/manifest.json";
+    document.getElementById("vaultReturn").href = VAULT_URL;
+
+    const REALM_META = {
+      novel: { heading: "小説・掌編", desc: "物語と断章の読書面。縦書き表示にも対応。" },
+      atelier: { heading: "画廊・習作", desc: "色と構図の記録。キャプションは最小限。" },
+      philosophy: { heading: "哲学・断想", desc: "前提を問い直すための短いノート。" }
+    };
+
+    const FALLBACK_WORKS = {
+      novel: [
+        {
+          id: "dawn-hand",
+          date: "第一稿",
+          tag: "短編",
+          title: "夜明け前の手札",
+          summary: "静かな部屋で交わされる短い対話と、残された条件。",
+          body: "机の上に置かれた紙片は、まだインクが乾ききっていなかった。\n\n「これで全部か」\n「足りない分は、あとで足せばいい」"
+        }
+      ],
+      atelier: [
+        {
+          id: "iron-blue",
+          date: "2026",
+          tag: "習作",
+          title: "鉄青の残光",
+          summary: "逆光と影の境界だけを追ったスケッチ。",
+          image: "",
+          body: "彩度を落とした青の上に、わずかな暖色だけを置く実験。"
+        }
+      ],
+      philosophy: [
+        {
+          id: "asymmetry",
+          date: "断章",
+          tag: "概念",
+          title: "記録と記憶の非対称性",
+          summary: "外部化されたログが思考の形をどう変えるか。",
+          body: "保存できるという前提は、忘れるための余白を奪うのか、それとも別の問いをひらくのか。"
+        }
+      ]
+    };
+
+    let worksData = FALLBACK_WORKS;
+    let currentRealm = "novel";
+    let isVertical = false;
+
+    const entriesEl = document.getElementById("entries");
+    const indexSection = document.getElementById("indexSection");
+    const readerEl = document.getElementById("reader");
+    const readerBody = document.getElementById("readerBody");
+    const toggleWritingBtn = document.getElementById("toggleWriting");
+
+    async function loadWorksManifest() {
+      try {
+        const res = await fetch(WORKS_MANIFEST, { cache: "no-store" });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json && typeof json === "object") {
+          worksData = {
+            novel: Array.isArray(json.novel) ? json.novel : FALLBACK_WORKS.novel,
+            atelier: Array.isArray(json.atelier) ? json.atelier : FALLBACK_WORKS.atelier,
+            philosophy: Array.isArray(json.philosophy) ? json.philosophy : FALLBACK_WORKS.philosophy
+          };
+          document.getElementById("indexSource").textContent = "索引: works/manifest.json";
+        }
+      } catch (_) {
+        // 静的配置前のフォールバックを維持
+      }
+    }
+
+    function renderList() {
+      const meta = REALM_META[currentRealm];
+      const items = worksData[currentRealm] || [];
+
+      document.body.dataset.realm = currentRealm;
+      document.getElementById("realmHeading").textContent = meta.heading;
+      document.getElementById("realmDesc").textContent = meta.desc;
+      document.getElementById("indexCount").textContent = `${items.length} 件`;
+
+      readerEl.style.display = "none";
+      indexSection.style.display = "block";
+      entriesEl.className = currentRealm === "atelier" ? "entries atelier-grid" : "entries";
+      entriesEl.innerHTML = "";
+
+      items.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "entry";
+        const thumbHtml = currentRealm === "atelier" && item.image
+          ? `<img class="thumb" src="${item.image}" alt="${item.title}" loading="lazy" />`
+          : "";
+        card.innerHTML = `
+          ${thumbHtml}
+          <div class="entry-kicker">${item.date || ""} · ${item.tag || ""}</div>
+          <h2 class="entry-title">${item.title}</h2>
+          <p class="entry-summary">${item.summary || ""}</p>
+        `;
+        card.addEventListener("click", () => openEntry(item));
+        entriesEl.appendChild(card);
+      });
+    }
+
+    function openEntry(item) {
+      indexSection.style.display = "none";
+      readerEl.style.display = "block";
+      isVertical = false;
+      readerBody.classList.remove("vertical");
+
+      toggleWritingBtn.style.display = currentRealm === "novel" ? "inline-block" : "none";
+      toggleWritingBtn.textContent = "縦書きに切替";
+
+      document.getElementById("readerMeta").textContent = `${REALM_META[currentRealm].heading} · ${item.date || ""}`;
+      document.getElementById("readerTitle").textContent = item.title;
+      document.getElementById("readerMedia").innerHTML = item.image
+        ? `<img class="reader-img" src="${item.image}" alt="${item.title}" />`
+        : "";
+      readerBody.textContent = item.body || "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentRealm = btn.dataset.realm;
+        renderList();
+      });
+    });
+
+    toggleWritingBtn.addEventListener("click", () => {
+      isVertical = !isVertical;
+      readerBody.classList.toggle("vertical", isVertical);
+      toggleWritingBtn.textContent = isVertical ? "横書きに戻す" : "縦書きに切替";
+    });
+
+    document.getElementById("backToIndex").addEventListener("click", renderList);
+
+    loadWorksManifest().then(renderList);
+  </script>
+</body>
+</html>
