@@ -55,7 +55,7 @@
       max-width: 560px;
       margin: 0 auto;
       min-height: 100dvh;
-      padding: 14px 18px 56px;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 18px calc(56px + env(safe-area-inset-bottom, 0px));
     }
 
     header {
