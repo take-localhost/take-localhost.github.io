@@ -47,22 +47,19 @@
       max-width: 560px;
       margin: 0 auto;
       min-height: 100dvh;
-      padding: 16px 18px 56px;
+      padding: 14px 18px 56px;
     }
 
-    /* Header */
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 6px 0 14px;
+      padding: 4px 0 12px;
       border-bottom: 1px solid var(--line);
     }
 
-    .brand {
-      cursor: pointer;
-    }
+    .brand { cursor: pointer; }
 
     .brand-title {
       font-family: var(--mono);
@@ -78,7 +75,6 @@
       font-family: var(--mono);
     }
 
-    /* Mode Switch (Graph / List) */
     .mode-switch {
       display: inline-flex;
       background: var(--bg-elev);
@@ -105,15 +101,12 @@
       color: var(--accent);
     }
 
-    /* Graph Section */
-    .graph-section {
-      margin-top: 14px;
-    }
+    .graph-section { margin-top: 12px; }
 
     .graph-stage {
       position: relative;
       width: 100%;
-      height: 300px;
+      height: 232px;
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--line);
@@ -134,29 +127,27 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-top: 10px;
-      min-height: 28px;
+      margin-top: 8px;
+      min-height: 26px;
     }
 
     .selection-info {
       font-family: var(--mono);
       font-size: 12px;
       color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .selection-info strong {
-      color: var(--accent);
-      font-weight: 600;
-    }
-
-    .selection-info strong.is-sys {
-      color: var(--sys);
-    }
+    .selection-info strong { color: var(--accent); font-weight: 600; }
+    .selection-info strong.is-sys { color: var(--sys); }
 
     .hud-actions {
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .reset-btn {
@@ -166,14 +157,12 @@
       color: var(--ink-muted);
       font-family: var(--mono);
       font-size: 11px;
-      padding: 4px 10px;
+      padding: 3px 10px;
       border-radius: 999px;
       cursor: pointer;
     }
 
-    .reset-btn:hover {
-      color: var(--ink);
-    }
+    .reset-btn:hover { color: var(--ink); }
 
     .reset-btn.is-tree {
       color: var(--sys);
@@ -181,7 +170,6 @@
       background: var(--sys-soft);
     }
 
-    /* Inline Mini Terminal (#1) */
     .mini-term {
       margin-top: 10px;
       padding: 10px 12px;
@@ -208,14 +196,13 @@
       color: var(--sys);
     }
 
-    .mini-term-cmd {
-      font-weight: 600;
-    }
+    .mini-term-cmd { font-weight: 600; }
 
     .mini-term-controls {
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .mini-term-btn {
@@ -230,9 +217,7 @@
       cursor: pointer;
     }
 
-    .mini-term-btn:hover {
-      color: var(--sys);
-    }
+    .mini-term-btn:hover { color: var(--sys); }
 
     .mini-term-out {
       color: #d6e4ff;
@@ -240,18 +225,15 @@
       word-break: break-word;
     }
 
-    /* List Filter Bar */
     .filter-bar {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding: 14px 0 6px;
+      padding: 12px 0 4px;
       scrollbar-width: none;
     }
 
-    .filter-bar::-webkit-scrollbar {
-      display: none;
-    }
+    .filter-bar::-webkit-scrollbar { display: none; }
 
     .chip {
       appearance: none;
@@ -272,19 +254,29 @@
       color: var(--accent);
     }
 
-    /* Log List Items */
-    .logs {
-      margin-top: 6px;
+    .logs-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
     }
 
+    .logs-count { color: var(--accent); }
+    .logs { margin-top: 4px; }
+
     .log-item {
-      padding: 16px 0;
+      padding: 14px 0;
       border-bottom: 1px solid var(--line);
     }
 
     .log-item.pinned-sys {
       margin-top: 10px;
-      padding: 14px 16px;
+      padding: 12px 14px;
       border: 1px solid rgba(94, 234, 212, 0.28);
       border-left: 3px solid var(--sys);
       border-radius: 12px;
@@ -299,7 +291,7 @@
       font-family: var(--mono);
       font-size: 12px;
       color: var(--ink-muted);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .sys-badge {
@@ -321,27 +313,14 @@
       cursor: pointer;
     }
 
-    .log-link {
-      display: block;
-      color: inherit;
-      text-decoration: none;
-    }
-
-    .log-link:hover {
-      text-decoration: none;
-    }
-
-    .log-link:hover .log-title {
-      color: var(--accent);
-    }
-
-    .pinned-sys .log-link:hover .log-title {
-      color: var(--sys);
-    }
+    .log-link { display: block; color: inherit; text-decoration: none; }
+    .log-link:hover { text-decoration: none; }
+    .log-link:hover .log-title { color: var(--accent); }
+    .pinned-sys .log-link:hover .log-title { color: var(--sys); }
 
     .log-title {
       margin: 0 0 4px;
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 600;
       line-height: 1.45;
       transition: color 0.15s ease;
@@ -350,18 +329,15 @@
     .log-excerpt {
       margin: 0;
       color: var(--ink-muted);
-      font-size: 13.5px;
-      line-height: 1.6;
+      font-size: 13px;
+      line-height: 1.55;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
 
-    /* Single Post View */
-    .post-view {
-      padding-top: 16px;
-    }
+    .post-view { padding-top: 16px; }
 
     .back-btn {
       display: inline-flex;
@@ -379,9 +355,7 @@
       margin-bottom: 18px;
     }
 
-    .back-btn:hover {
-      color: var(--ink);
-    }
+    .back-btn:hover { color: var(--ink); }
 
     .post-header {
       padding-bottom: 16px;
@@ -389,9 +363,7 @@
       margin-bottom: 20px;
     }
 
-    .post-header.is-system {
-      border-bottom-color: rgba(94, 234, 212, 0.3);
-    }
+    .post-header.is-system { border-bottom-color: rgba(94, 234, 212, 0.3); }
 
     .post-title {
       margin: 8px 0 0;
@@ -407,9 +379,7 @@
       word-break: break-word;
     }
 
-    .post-content h1,
-    .post-content h2,
-    .post-content h3 {
+    .post-content h1, .post-content h2, .post-content h3 {
       color: var(--ink);
       margin: 26px 0 10px;
       line-height: 1.4;
@@ -418,16 +388,8 @@
     .post-content h1 { font-size: 19px; }
     .post-content h2 { font-size: 17px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
     .post-content h3 { font-size: 15.5px; }
-
-    .post-content p {
-      margin: 0 0 14px;
-    }
-
-    .post-content hr {
-      border: 0;
-      border-top: 1px solid var(--line);
-      margin: 24px 0;
-    }
+    .post-content p { margin: 0 0 14px; }
+    .post-content hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
 
     .post-content img.post-img {
       display: block;
@@ -439,15 +401,8 @@
       background: var(--bg-elev);
     }
 
-    .post-content ul,
-    .post-content ol {
-      margin: 0 0 16px;
-      padding-left: 20px;
-    }
-
-    .post-content li {
-      margin-bottom: 6px;
-    }
+    .post-content ul, .post-content ol { margin: 0 0 16px; padding-left: 20px; }
+    .post-content li { margin-bottom: 6px; }
 
     .post-content blockquote {
       margin: 16px 0;
@@ -458,19 +413,9 @@
       border-radius: 0 10px 10px 0;
     }
 
-    .post-content blockquote > *:first-child {
-      margin-top: 0;
-    }
-
-    .post-content blockquote > *:last-child {
-      margin-bottom: 0;
-    }
-
-    .post-content blockquote ul,
-    .post-content blockquote ol {
-      margin: 8px 0;
-      padding-left: 18px;
-    }
+    .post-content blockquote > *:first-child { margin-top: 0; }
+    .post-content blockquote > *:last-child { margin-bottom: 0; }
+    .post-content blockquote ul, .post-content blockquote ol { margin: 8px 0; padding-left: 18px; }
 
     .post-content code.inline-code {
       font-family: var(--mono);
@@ -514,9 +459,7 @@
       cursor: pointer;
     }
 
-    .copy-btn:hover {
-      color: var(--ink);
-    }
+    .copy-btn:hover { color: var(--ink); }
 
     .code-wrap pre {
       margin: 0;
@@ -547,14 +490,8 @@
       justify-content: space-between;
     }
 
-    .footer-whoami {
-      color: var(--sys);
-      cursor: pointer;
-    }
-
-    .footer-whoami:hover {
-      text-decoration: underline;
-    }
+    .footer-whoami { color: var(--sys); cursor: pointer; }
+    .footer-whoami:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -570,7 +507,6 @@
       </div>
     </header>
 
-    <!-- Home View -->
     <div id="homeView">
       <section id="graphSection" class="graph-section">
         <div class="graph-stage" id="graphStage">
@@ -578,7 +514,7 @@
         </div>
         <div class="graph-hud">
           <div id="selectionInfo" class="selection-info">
-            all entries — <span>tap whoami for shell / tree</span>
+            all entries — <span>tap or drag node</span>
           </div>
           <div class="hud-actions">
             <button id="topoBtn" class="reset-btn" type="button">tags</button>
@@ -599,12 +535,15 @@
       </section>
 
       <div id="filterBar" class="filter-bar" style="display: none;"></div>
+      <div class="logs-header">
+        <span>RECENT LOGS</span>
+        <span id="logsCount" class="logs-count">0 entries</span>
+      </div>
       <main id="logsContainer" class="logs">
         <div class="status-msg">loading logs...</div>
       </main>
     </div>
 
-    <!-- Single Article View -->
     <article id="postView" class="post-view" style="display: none;">
       <button id="backBtn" class="back-btn" type="button">← back</button>
       <div id="postContentWrap"></div>
@@ -619,7 +558,7 @@
   <script>
     const POSTS_DIR = "./posts";
     const WHOAMI_FILE = "whoami.md";
-    const WHOAMI_NODE_ID = "whoami";
+    const CORE_NODE_ID = "root";
 
     const FALLBACK_WHOAMI = {
       file: WHOAMI_FILE,
@@ -638,7 +577,7 @@
         "```",
         "",
         "このサイトは Markdown を `posts/` に置くだけで育つ個人ナレッジベース。",
-        "中心のノードや先頭の `SYS` エントリから、この vault の前提と記録を辿れるようにしている。",
+        "中心の `root` ノードや先頭の `SYS` エントリから、この vault の前提と記録を辿れるようにしている。",
         "",
         "- `posts/whoami.md` を置くと、この内容がそちらに差し替わる",
         "- 通常のトピックノードをタップすると記事を絞り込める"
@@ -647,22 +586,10 @@
 
     function getShellSnippets(articleList, nodeCount) {
       return [
-        {
-          cmd: "whoami",
-          out: "take — Android / Linux / Security / Local LLM tinkering & notes"
-        },
-        {
-          cmd: "uname -a",
-          out: "VaultOS 6.12-exp-log #1 SMP aarch64/x86_64 GNU/Markdown"
-        },
-        {
-          cmd: "uptime",
-          out: `route: Seoul -> Kamakura -> Tokyo -> Murdoch | ${articleList.length} logs, ${nodeCount} topic nodes`
-        },
-        {
-          cmd: "cat ~/.motto",
-          out: "Clean modularity over bloat. Own your stack, log what matters."
-        }
+        { cmd: "whoami", out: "take — Android / Linux / Security / Local LLM tinkering & notes" },
+        { cmd: "uname -a", out: "VaultOS 6.12-exp-log #1 SMP aarch64/x86_64 GNU/Markdown" },
+        { cmd: "uptime", out: `route: Seoul -> Kamakura -> Tokyo -> Murdoch | ${articleList.length} logs, ${nodeCount} topic nodes` },
+        { cmd: "cat ~/.motto", out: "Clean modularity over bloat. Own your stack, log what matters." }
       ];
     }
 
@@ -672,9 +599,7 @@
 
     function resolveImageSrc(rawSrc) {
       const src = rawSrc.trim();
-      if (/^(https?:\/\/|data:|blob:)/i.test(src)) {
-        return src;
-      }
+      if (/^(https?:\/\/|data:|blob:)/i.test(src)) return src;
       const baseDir = new URL(".", window.location.href);
       const postBaseUrl = new URL("posts/", baseDir);
       return new URL(src, postBaseUrl).href;
@@ -693,13 +618,9 @@
           if (idx === -1) continue;
           const key = line.slice(0, idx).trim();
           let val = line.slice(idx + 1).trim();
-
           if (key === "nodes") {
             val = val.replace(/^\[|\]$/g, "");
-            meta.nodes = val
-              .split(",")
-              .map((s) => s.trim().replace(/^["']|["']$/g, ""))
-              .filter(Boolean);
+            meta.nodes = val.split(",").map((s) => s.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
           } else {
             meta[key] = val.replace(/^["']|["']$/g, "");
           }
@@ -730,11 +651,7 @@
     }
 
     function escapeHtml(str) {
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     function renderInlineMarkdown(text) {
@@ -746,23 +663,14 @@
       };
 
       let working = text;
-
-      working = working.replace(/`([^`]+)`/g, (_, code) => {
-        return stash(`<code class="inline-code">${escapeHtml(code)}</code>`);
-      });
-
+      working = working.replace(/`([^`]+)`/g, (_, code) => stash(`<code class="inline-code">${escapeHtml(code)}</code>`));
       working = working.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g, (_, alt, src, title) => {
         const resolvedSrc = resolveImageSrc(src);
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
-        return stash(
-          `<img class="post-img" src="${escapeHtml(resolvedSrc)}" alt="${escapeHtml(alt)}"${titleAttr} loading="lazy" />`
-        );
+        return stash(`<img class="post-img" src="${escapeHtml(resolvedSrc)}" alt="${escapeHtml(alt)}"${titleAttr} loading="lazy" />`);
       });
-
       working = working.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
-        return stash(
-          `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
-        );
+        return stash(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`);
       });
 
       let out = escapeHtml(working);
@@ -779,23 +687,16 @@
 
       const flushList = () => {
         if (listItems.length > 0 && listType) {
-          parts.push(
-            `<${listType}>${listItems.map((item) => `<li>${renderInlineMarkdown(item)}</li>`).join("")}</${listType}>`
-          );
+          parts.push(`<${listType}>${listItems.map((item) => `<li>${renderInlineMarkdown(item)}</li>`).join("")}</${listType}>`);
           listItems = [];
           listType = null;
         }
       };
 
       for (const line of cleaned) {
-        if (!line) {
-          flushList();
-          continue;
-        }
-
+        if (!line) { flushList(); continue; }
         const ulMatch = line.match(/^[-*]\s+(.*)$/);
         const olMatch = line.match(/^\d+\.\s+(.*)$/);
-
         if (ulMatch) {
           if (listType !== "ul") flushList();
           listType = "ul";
@@ -817,7 +718,6 @@
     function renderMarkdown(md) {
       const codeBlocks = [];
       const withoutComments = stripHtmlComments(md);
-
       const textWithPlaceholders = withoutComments.replace(/```([a-zA-Z0-9_-]*)\r?\n([\s\S]*?)```/g, (_, lang, code) => {
         const idx = codeBlocks.length;
         codeBlocks.push({ lang: lang || "text", code: code.replace(/\r?\n$/, "") });
@@ -830,29 +730,17 @@
       let quoteBuffer = [];
 
       const closeList = () => {
-        if (activeList) {
-          html.push(`</${activeList}>`);
-          activeList = null;
-        }
+        if (activeList) { html.push(`</${activeList}>`); activeList = null; }
       };
 
       const flushQuote = () => {
-        if (quoteBuffer.length > 0) {
-          html.push(renderQuoteBlock(quoteBuffer));
-          quoteBuffer = [];
-        }
+        if (quoteBuffer.length > 0) { html.push(renderQuoteBlock(quoteBuffer)); quoteBuffer = []; }
       };
 
       for (const rawLine of lines) {
         const line = rawLine.trim();
-
-        if (line.startsWith(">")) {
-          closeList();
-          quoteBuffer.push(line);
-          continue;
-        } else {
-          flushQuote();
-        }
+        if (line.startsWith(">")) { closeList(); quoteBuffer.push(line); continue; }
+        flushQuote();
 
         const codeMatch = line.match(/^@@CODE_BLOCK_(\d+)@@$/);
         if (codeMatch) {
@@ -870,16 +758,8 @@
           continue;
         }
 
-        if (!line) {
-          closeList();
-          continue;
-        }
-
-        if (/^---+$/.test(line)) {
-          closeList();
-          html.push("<hr />");
-          continue;
-        }
+        if (!line) { closeList(); continue; }
+        if (/^---+$/.test(line)) { closeList(); html.push("<hr />"); continue; }
 
         const standaloneImgMatch = line.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/);
         if (standaloneImgMatch) {
@@ -887,34 +767,18 @@
           const [, alt, src, title] = standaloneImgMatch;
           const resolvedSrc = resolveImageSrc(src);
           const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
-          html.push(
-            `<img class="post-img" src="${escapeHtml(resolvedSrc)}" alt="${escapeHtml(alt)}"${titleAttr} loading="lazy" />`
-          );
+          html.push(`<img class="post-img" src="${escapeHtml(resolvedSrc)}" alt="${escapeHtml(alt)}"${titleAttr} loading="lazy" />`);
           continue;
         }
 
-        if (line.startsWith("### ")) {
-          closeList();
-          html.push(`<h3>${renderInlineMarkdown(line.slice(4))}</h3>`);
-        } else if (line.startsWith("## ")) {
-          closeList();
-          html.push(`<h2>${renderInlineMarkdown(line.slice(3))}</h2>`);
-        } else if (line.startsWith("# ")) {
-          closeList();
-          html.push(`<h1>${renderInlineMarkdown(line.slice(2))}</h1>`);
-        } else if (/^[-*]\s+/.test(line)) {
-          if (activeList !== "ul") {
-            closeList();
-            html.push("<ul>");
-            activeList = "ul";
-          }
+        if (line.startsWith("### ")) { closeList(); html.push(`<h3>${renderInlineMarkdown(line.slice(4))}</h3>`); }
+        else if (line.startsWith("## ")) { closeList(); html.push(`<h2>${renderInlineMarkdown(line.slice(3))}</h2>`); }
+        else if (line.startsWith("# ")) { closeList(); html.push(`<h1>${renderInlineMarkdown(line.slice(2))}</h1>`); }
+        else if (/^[-*]\s+/.test(line)) {
+          if (activeList !== "ul") { closeList(); html.push("<ul>"); activeList = "ul"; }
           html.push(`<li>${renderInlineMarkdown(line.replace(/^[-*]\s+/, ""))}</li>`);
         } else if (/^\d+\.\s+/.test(line)) {
-          if (activeList !== "ol") {
-            closeList();
-            html.push("<ol>");
-            activeList = "ol";
-          }
+          if (activeList !== "ol") { closeList(); html.push("<ol>"); activeList = "ol"; }
           html.push(`<li>${renderInlineMarkdown(line.replace(/^\d+\.\s+/, ""))}</li>`);
         } else {
           closeList();
@@ -933,9 +797,7 @@
         if (!res.ok) return FALLBACK_WHOAMI;
         const text = await res.text();
         return parseMarkdownPost(text, WHOAMI_FILE);
-      } catch (_) {
-        return FALLBACK_WHOAMI;
-      }
+      } catch (_) { return FALLBACK_WHOAMI; }
     }
 
     async function fetchAllArticles() {
@@ -954,11 +816,9 @@
           return parseMarkdownPost(text, fileName);
         })
       );
-
       return loaded.filter(Boolean);
     }
 
-    // Topology 1: Tag network around whoami
     function buildTagGraph(articleList) {
       const nodeMap = new Map();
       const edgeMap = new Map();
@@ -966,16 +826,8 @@
       const ensureNode = (label, isCore = false) => {
         if (!nodeMap.has(label)) {
           nodeMap.set(label, {
-            id: label,
-            label,
-            kind: isCore ? "core" : "tag",
-            count: 0,
-            isCore,
-            x: 0,
-            y: 0,
-            vx: 0,
-            vy: 0,
-            r: isCore ? 24 : 18,
+            id: label, label, kind: isCore ? "core" : "tag",
+            count: 0, isCore, x: 0, y: 0, vx: 0, vy: 0, r: isCore ? 21 : 16,
             phase: Math.random() * Math.PI * 2,
             speed: isCore ? 0.0007 : 0.0011 + Math.random() * 0.0007
           });
@@ -987,97 +839,54 @@
         if (a === b) return;
         const pair = [a, b].sort();
         const key = `${pair[0]}--${pair[1]}`;
-        edgeMap.set(key, {
-          source: pair[0],
-          target: pair[1],
-          isHub,
-          weight: (edgeMap.get(key)?.weight || 0) + 1
-        });
+        edgeMap.set(key, { source: pair[0], target: pair[1], isHub, weight: (edgeMap.get(key)?.weight || 0) + 1 });
       };
 
-      const coreNode = ensureNode(WHOAMI_NODE_ID, true);
-
+      const coreNode = ensureNode(CORE_NODE_ID, true);
       for (const art of articleList) {
         const uniqueNodes = [...new Set(art.nodes || [])];
-        for (const n of uniqueNodes) {
-          ensureNode(n, false).count += 1;
-          addEdge(WHOAMI_NODE_ID, n, true);
-        }
+        for (const n of uniqueNodes) { ensureNode(n, false).count += 1; addEdge(CORE_NODE_ID, n, true); }
         for (let i = 0; i < uniqueNodes.length; i++) {
-          for (let j = i + 1; j < uniqueNodes.length; j++) {
-            addEdge(uniqueNodes[i], uniqueNodes[j], false);
-          }
+          for (let j = i + 1; j < uniqueNodes.length; j++) addEdge(uniqueNodes[i], uniqueNodes[j], false);
         }
       }
 
       const nodes = [...nodeMap.values()].map((n) => ({
-        ...n,
-        r: n.isCore ? 24 : Math.min(26, Math.max(16, 15 + n.count * 2.2))
+        ...n, r: n.isCore ? 21 : Math.min(23, Math.max(15, 14 + n.count * 2))
       }));
-
-      coreNode.r = 24;
+      coreNode.r = 21;
       return { nodes, edges: [...edgeMap.values()] };
     }
 
-    // Topology 2 (#4): Direct tree of all articles radiating from whoami
     function buildArticleTreeGraph(articleList) {
-      const nodes = [
-        {
-          id: WHOAMI_NODE_ID,
-          label: WHOAMI_NODE_ID,
-          kind: "core",
-          isCore: true,
-          x: 0,
-          y: 0,
-          vx: 0,
-          vy: 0,
-          r: 24,
-          phase: 0,
-          speed: 0.0007
-        }
-      ];
+      const nodes = [{
+        id: CORE_NODE_ID, label: CORE_NODE_ID, kind: "core", isCore: true,
+        x: 0, y: 0, vx: 0, vy: 0, r: 21, phase: 0, speed: 0.0007
+      }];
       const edges = [];
 
       articleList.forEach((art, idx) => {
         const shortLabel = art.file.replace(/\.md$/, "").slice(0, 12);
         const nodeId = `post:${art.file}`;
         nodes.push({
-          id: nodeId,
-          label: shortLabel,
-          fullTitle: art.title,
-          file: art.file,
-          kind: "post",
-          isCore: false,
-          x: 0,
-          y: 0,
-          vx: 0,
-          vy: 0,
-          r: 17,
-          phase: idx * 0.9,
-          speed: 0.001 + (idx % 4) * 0.0002
+          id: nodeId, label: shortLabel, fullTitle: art.title, file: art.file,
+          kind: "post", isCore: false, x: 0, y: 0, vx: 0, vy: 0, r: 15,
+          phase: idx * 0.9, speed: 0.001 + (idx % 4) * 0.0002
         });
-        edges.push({
-          source: WHOAMI_NODE_ID,
-          target: nodeId,
-          isHub: true,
-          weight: 1
-        });
+        edges.push({ source: CORE_NODE_ID, target: nodeId, isHub: true, weight: 1 });
       });
-
       return { nodes, edges };
     }
 
-    // State
     let whoamiPost = FALLBACK_WHOAMI;
     let articles = [];
-    let graphTopology = "tags"; // "tags" | "tree"
+    let graphTopology = "tags";
     let graphData = { nodes: [], edges: [] };
     let selectedNode = null;
     let mode = "graph";
     let shellIndex = -1;
     let rippleTime = -9999;
 
-    // DOM
     const brandHome = document.getElementById("brandHome");
     const footerWhoami = document.getElementById("footerWhoami");
     const modeSwitch = document.getElementById("modeSwitch");
@@ -1089,6 +898,7 @@
     const backBtn = document.getElementById("backBtn");
     const graphSection = document.getElementById("graphSection");
     const filterBar = document.getElementById("filterBar");
+    const logsCount = document.getElementById("logsCount");
     const logsContainer = document.getElementById("logsContainer");
     const selectionInfo = document.getElementById("selectionInfo");
     const topoBtn = document.getElementById("topoBtn");
@@ -1108,17 +918,11 @@
 
     function rebuildGraph(preservePositions = false) {
       const prevCoords = new Map(graphData.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
-      graphData = graphTopology === "tree"
-        ? buildArticleTreeGraph(articles)
-        : buildTagGraph(articles);
-
+      graphData = graphTopology === "tree" ? buildArticleTreeGraph(articles) : buildTagGraph(articles);
       if (preservePositions) {
         graphData.nodes.forEach((n) => {
           const old = prevCoords.get(n.id);
-          if (old) {
-            n.x = old.x;
-            n.y = old.y;
-          }
+          if (old) { n.x = old.x; n.y = old.y; }
         });
       }
       layoutGraphNodes();
@@ -1128,13 +932,13 @@
       if (!width || !height) return;
       const outerNodes = graphData.nodes.filter((n) => !n.isCore);
       graphData.nodes.forEach((n) => {
-        if (n.isCore) {
+        if (n.isCore && n.x === 0 && n.y === 0) {
           n.x = width * 0.5;
           n.y = height * 0.5;
-        } else if (n.x === 0 && n.y === 0) {
+        } else if (!n.isCore && n.x === 0 && n.y === 0) {
           const idx = outerNodes.indexOf(n);
           const angle = (idx / Math.max(1, outerNodes.length)) * Math.PI * 2 - Math.PI / 2;
-          const rad = Math.min(width, height) * (graphTopology === "tree" ? 0.34 : 0.32);
+          const rad = Math.min(width, height) * (graphTopology === "tree" ? 0.35 : 0.33);
           n.x = width * 0.5 + Math.cos(angle) * rad;
           n.y = height * 0.5 + Math.sin(angle) * rad;
         }
@@ -1153,10 +957,8 @@
       layoutGraphNodes();
     }
 
-    function triggerWhoamiAction() {
+    function triggerRootAction() {
       rippleTime = performance.now();
-
-      // Cycle inline terminal command (#1)
       const tagCount = new Set(articles.flatMap((a) => a.nodes || [])).size;
       const snippets = getShellSnippets(articles, tagCount);
       shellIndex = (shellIndex + 1) % snippets.length;
@@ -1166,7 +968,6 @@
       miniTermOut.textContent = current.out;
       miniTerm.style.display = "block";
 
-      // Also toggle topology between tag-web and article-tree (#4)
       graphTopology = graphTopology === "tags" ? "tree" : "tags";
       selectedNode = null;
       topoBtn.textContent = graphTopology;
@@ -1178,14 +979,8 @@
     }
 
     function setSelectedNode(node) {
-      if (node.isCore || node.id === WHOAMI_NODE_ID) {
-        triggerWhoamiAction();
-        return;
-      }
-      if (node.kind === "post" && node.file) {
-        openPost(node.file, true);
-        return;
-      }
+      if (node.isCore || node.id === CORE_NODE_ID) { triggerRootAction(); return; }
+      if (node.kind === "post" && node.file) { openPost(node.file, true); return; }
       selectedNode = selectedNode === node.id ? null : node.id;
       updateHUD();
       renderLogs();
@@ -1196,9 +991,9 @@
       if (selectedNode) {
         selectionInfo.innerHTML = `node: <strong>${escapeHtml(selectedNode)}</strong>`;
       } else if (graphTopology === "tree") {
-        selectionInfo.innerHTML = `tree: <strong class="is-sys">whoami → ${articles.length} posts</strong>`;
+        selectionInfo.innerHTML = `tree: <strong class="is-sys">root → ${articles.length} posts</strong>`;
       } else {
-        selectionInfo.innerHTML = `all entries — <span>tap whoami for shell / tree</span>`;
+        selectionInfo.innerHTML = `all entries — <span>tap or drag node</span>`;
       }
     }
 
@@ -1237,29 +1032,20 @@
           <p class="log-excerpt">${escapeHtml(whoamiPost.excerpt)}</p>
         </a>
       `;
-
-      el.querySelector(".log-link").addEventListener("click", (e) => {
-        e.preventDefault();
-        openPost(whoamiPost.file, true);
-      });
-
+      el.querySelector(".log-link").addEventListener("click", (e) => { e.preventDefault(); openPost(whoamiPost.file, true); });
       logsContainer.appendChild(el);
     }
 
     function renderLogs() {
-      const filtered = selectedNode
-        ? articles.filter((a) => (a.nodes || []).includes(selectedNode))
-        : articles;
-
+      const filtered = selectedNode ? articles.filter((a) => (a.nodes || []).includes(selectedNode)) : articles;
+      logsCount.textContent = selectedNode ? `${filtered.length} / ${articles.length} entries` : `${articles.length} entries`;
       logsContainer.innerHTML = "";
       renderPinnedWhoami();
 
       if (filtered.length === 0) {
         const empty = document.createElement("div");
         empty.className = "status-msg";
-        empty.textContent = selectedNode
-          ? `no logs for "${selectedNode}"`
-          : "no posts found in posts/";
+        empty.textContent = selectedNode ? `no logs for "${selectedNode}"` : "no posts found in posts/";
         logsContainer.appendChild(empty);
         return;
       }
@@ -1267,18 +1053,11 @@
       filtered.forEach((art) => {
         const el = document.createElement("article");
         el.className = "log-item";
-
-        const tagsHtml = (art.nodes || [])
-          .map((n) => `<span class="node-tag" data-node="${escapeHtml(n)}">${escapeHtml(n)}</span>`)
-          .join("");
-
+        const tagsHtml = (art.nodes || []).map((n) => `<span class="node-tag" data-node="${escapeHtml(n)}">${escapeHtml(n)}</span>`).join("");
         const postUrl = `?post=${encodeURIComponent(art.file)}`;
 
         el.innerHTML = `
-          <div class="log-meta">
-            <span>${escapeHtml(art.date)}</span>
-            ${tagsHtml}
-          </div>
+          <div class="log-meta"><span>${escapeHtml(art.date)}</span>${tagsHtml}</div>
           <a class="log-link" href="${postUrl}" data-file="${escapeHtml(art.file)}">
             <h2 class="log-title">${escapeHtml(art.title)}</h2>
             <p class="log-excerpt">${escapeHtml(art.excerpt)}</p>
@@ -1295,11 +1074,7 @@
           });
         });
 
-        el.querySelector(".log-link").addEventListener("click", (e) => {
-          e.preventDefault();
-          openPost(art.file, true);
-        });
-
+        el.querySelector(".log-link").addEventListener("click", (e) => { e.preventDefault(); openPost(art.file, true); });
         logsContainer.appendChild(el);
       });
     }
@@ -1309,18 +1084,12 @@
       homeView.style.display = "block";
       modeSwitch.style.display = "inline-flex";
       document.title = "take's vault — computing & notes";
-
-      if (pushHistory) {
-        history.pushState({}, "", window.location.pathname);
-      }
+      if (pushHistory) history.pushState({}, "", window.location.pathname);
       resizeCanvas();
     }
 
     function openPost(fileName, pushHistory = false) {
-      const art = fileName === WHOAMI_FILE
-        ? whoamiPost
-        : articles.find((a) => a.file === fileName);
-
+      const art = fileName === WHOAMI_FILE ? whoamiPost : articles.find((a) => a.file === fileName);
       homeView.style.display = "none";
       modeSwitch.style.display = "none";
       postView.style.display = "block";
@@ -1337,23 +1106,13 @@
       }
 
       document.title = `${art.title} — take's vault`;
-
-      const tagsHtml = (art.nodes || [])
-        .map((n) => `<span class="node-tag" data-node="${escapeHtml(n)}">${escapeHtml(n)}</span>`)
-        .join("");
-
-      const badgeHtml = art.system
-        ? `<span class="sys-badge">SYS / PINNED</span>`
-        : `<span>${escapeHtml(art.date)}</span>`;
-
+      const tagsHtml = (art.nodes || []).map((n) => `<span class="node-tag" data-node="${escapeHtml(n)}">${escapeHtml(n)}</span>`).join("");
+      const badgeHtml = art.system ? `<span class="sys-badge">SYS / PINNED</span>` : `<span>${escapeHtml(art.date)}</span>`;
       const rendered = renderMarkdown(art.body);
 
       postContentWrap.innerHTML = `
         <div class="post-header ${art.system ? "is-system" : ""}">
-          <div class="log-meta">
-            ${badgeHtml}
-            ${tagsHtml}
-          </div>
+          <div class="log-meta">${badgeHtml}${tagsHtml}</div>
           <h1 class="post-title">${escapeHtml(art.title)}</h1>
         </div>
         <div class="post-content">${rendered.html}</div>
@@ -1381,9 +1140,7 @@
             await navigator.clipboard.writeText(rawCode);
             btn.textContent = "copied";
             setTimeout(() => { btn.textContent = "copy"; }, 1400);
-          } catch (_) {
-            btn.textContent = "failed";
-          }
+          } catch (_) { btn.textContent = "failed"; }
         });
       });
     }
@@ -1391,11 +1148,8 @@
     brandHome.addEventListener("click", () => showHome(true));
     footerWhoami.addEventListener("click", () => openPost(WHOAMI_FILE, true));
     backBtn.addEventListener("click", () => {
-      if (history.state && history.state.post) {
-        history.back();
-      } else {
-        showHome(true);
-      }
+      if (history.state && history.state.post) history.back();
+      else showHome(true);
     });
 
     miniTermNext.addEventListener("click", () => {
@@ -1407,9 +1161,7 @@
     });
 
     miniTermOpen.addEventListener("click", () => openPost(WHOAMI_FILE, true));
-    miniTermClose.addEventListener("click", () => {
-      miniTerm.style.display = "none";
-    });
+    miniTermClose.addEventListener("click", () => { miniTerm.style.display = "none"; });
 
     topoBtn.addEventListener("click", () => {
       rippleTime = performance.now();
@@ -1424,13 +1176,9 @@
     });
 
     window.addEventListener("popstate", () => {
-      const params = new URLSearchParams(window.location.search);
-      const postFile = params.get("post");
-      if (postFile) {
-        openPost(postFile, false);
-      } else {
-        showHome(false);
-      }
+      const postFile = new URLSearchParams(window.location.search).get("post");
+      if (postFile) openPost(postFile, false);
+      else showHome(false);
     });
 
     btnGraph.addEventListener("click", () => {
@@ -1461,12 +1209,13 @@
         topoBtn.classList.remove("is-tree");
         rebuildGraph(false);
       }
+      const core = graphData.nodes.find((n) => n.isCore);
+      if (core) { core.x = width * 0.5; core.y = height * 0.5; core.vx = 0; core.vy = 0; }
       updateHUD();
       renderLogs();
       renderFilterChips();
     });
 
-    // Pointer interaction for graph
     let hoveredNode = null;
     let draggingNode = null;
     let pointerDownPos = { x: 0, y: 0 };
@@ -1492,6 +1241,8 @@
       const hit = hitTest(pos.x, pos.y);
       if (hit) {
         draggingNode = hit;
+        draggingNode.vx = 0;
+        draggingNode.vy = 0;
         canvas.setPointerCapture(e.pointerId);
       }
     });
@@ -1505,7 +1256,6 @@
       }
       movedDistance += Math.hypot(pos.x - pointerDownPos.x, pos.y - pointerDownPos.y);
       pointerDownPos = pos;
-      if (draggingNode.isCore) return;
       draggingNode.x = Math.max(draggingNode.r + 10, Math.min(width - draggingNode.r - 10, pos.x));
       draggingNode.y = Math.max(draggingNode.r + 10, Math.min(height - draggingNode.r - 10, pos.y));
       draggingNode.vx = 0;
@@ -1524,27 +1274,35 @@
       canvas.style.cursor = "default";
     });
 
-    // Underwater physics
     const nodeById = () => new Map(graphData.nodes.map((n) => [n.id, n]));
 
     function stepPhysics(time) {
       const map = nodeById();
       const cx = width * 0.5;
       const cy = height * 0.5;
+      const core = map.get(CORE_NODE_ID);
+      const anchorX = core ? core.x : cx;
+      const anchorY = core ? core.y : cy;
 
       for (const n of graphData.nodes) {
+        if (n === draggingNode) continue;
         if (n.isCore) {
-          const targetX = cx + Math.cos(time * n.speed) * 3;
-          const targetY = cy + Math.sin(time * n.speed * 0.9) * 3;
-          n.x += (targetX - n.x) * 0.16;
-          n.y += (targetY - n.y) * 0.16;
+          // Gentle spring back toward canvas center after dragging
+          n.vx += (cx - n.x) * 0.0018;
+          n.vy += (cy - n.y) * 0.0018;
+          n.vx *= 0.88;
+          n.vy *= 0.88;
+          n.x += n.vx;
+          n.y += n.vy;
+          const pad = n.r + 12;
+          n.x = Math.max(pad, Math.min(width - pad, n.x));
+          n.y = Math.max(pad, Math.min(height - pad, n.y));
           continue;
         }
-        if (n === draggingNode) continue;
-        const floatX = Math.cos(time * n.speed + n.phase) * 0.012;
-        const floatY = Math.sin(time * n.speed * 0.85 + n.phase * 1.3) * 0.014;
-        n.vx += floatX + (cx - n.x) * 0.00014;
-        n.vy += floatY + (cy - n.y) * 0.00014;
+        const floatX = Math.cos(time * n.speed + n.phase) * 0.011;
+        const floatY = Math.sin(time * n.speed * 0.85 + n.phase * 1.3) * 0.013;
+        n.vx += floatX + (anchorX - n.x) * 0.00018;
+        n.vy += floatY + (anchorY - n.y) * 0.00018;
       }
 
       for (let i = 0; i < graphData.nodes.length; i++) {
@@ -1554,18 +1312,18 @@
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const dist = Math.hypot(dx, dy) || 1;
-          const minDist = a.r + b.r + (graphTopology === "tree" ? 30 : 38);
+          const minDist = a.r + b.r + (graphTopology === "tree" ? 26 : 32);
           if (dist < minDist) {
             const force = ((minDist - dist) / minDist) * 0.04;
             const nx = dx / dist;
             const ny = dy / dist;
-            if (!a.isCore && a !== draggingNode) { a.vx -= nx * force; a.vy -= ny * force; }
-            if (!b.isCore && b !== draggingNode) { b.vx += nx * force; b.vy += ny * force; }
+            if (a !== draggingNode) { a.vx -= nx * force * (a.isCore ? 0.35 : 1); a.vy -= ny * force * (a.isCore ? 0.35 : 1); }
+            if (b !== draggingNode) { b.vx += nx * force * (b.isCore ? 0.35 : 1); b.vy += ny * force * (b.isCore ? 0.35 : 1); }
           }
         }
       }
 
-      const idealLen = Math.min(width, height) * (graphTopology === "tree" ? 0.34 : 0.36);
+      const idealLen = Math.min(width, height) * (graphTopology === "tree" ? 0.35 : 0.36);
       for (const edge of graphData.edges) {
         const a = map.get(edge.source);
         const b = map.get(edge.target);
@@ -1573,11 +1331,11 @@
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy) || 1;
-        const diff = (dist - idealLen) * (edge.isHub ? 0.00024 : 0.00045);
+        const diff = (dist - idealLen) * (edge.isHub ? 0.00026 : 0.00045);
         const nx = dx / dist;
         const ny = dy / dist;
-        if (!a.isCore && a !== draggingNode) { a.vx += nx * diff; a.vy += ny * diff; }
-        if (!b.isCore && b !== draggingNode) { b.vx -= nx * diff; b.vy -= ny * diff; }
+        if (a !== draggingNode && !a.isCore) { a.vx += nx * diff; a.vy += ny * diff; }
+        if (b !== draggingNode && !b.isCore) { b.vx -= nx * diff; b.vy -= ny * diff; }
       }
 
       const damping = 0.91;
@@ -1588,7 +1346,7 @@
         n.x += n.vx;
         n.y += n.vy;
 
-        const pad = n.r + 14;
+        const pad = n.r + 12;
         if (n.x < pad) { n.x = pad; n.vx = Math.abs(n.vx) * 0.4; }
         if (n.x > width - pad) { n.x = width - pad; n.vx = -Math.abs(n.vx) * 0.4; }
         if (n.y < pad) { n.y = pad; n.vy = Math.abs(n.vy) * 0.4; }
@@ -1610,10 +1368,9 @@
         }
       }
 
-      // Expanding ripple when whoami is tapped
       const rippleAge = time - rippleTime;
       if (rippleAge >= 0 && rippleAge < 700) {
-        const core = map.get(WHOAMI_NODE_ID);
+        const core = map.get(CORE_NODE_ID);
         if (core) {
           const progress = rippleAge / 700;
           const maxR = Math.max(width, height) * 0.55;
@@ -1631,9 +1388,7 @@
         const a = map.get(e.source);
         const b = map.get(e.target);
         if (!a || !b) continue;
-
-        const highlighted =
-          !focusId || e.source === focusId || e.target === focusId;
+        const highlighted = !focusId || e.source === focusId || e.target === focusId;
 
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
@@ -1681,11 +1436,11 @@
           ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.arc(n.x, n.y, n.r + 4.5, 0, Math.PI * 2);
+          ctx.arc(n.x, n.y, n.r + 4, 0, Math.PI * 2);
           ctx.stroke();
 
           ctx.fillStyle = "#e6fffb";
-          ctx.font = `700 10.5px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
+          ctx.font = `700 11px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(n.label, n.x, n.y);
@@ -1707,10 +1462,7 @@
         } else {
           const radius = isHovered ? n.r * 1.08 : n.r;
           const grad = ctx.createRadialGradient(n.x, n.y, radius * 0.2, n.x, n.y, radius * 1.6);
-          grad.addColorStop(
-            0,
-            isSelected || isHovered ? "rgba(104, 181, 232, 0.38)" : "rgba(104, 181, 232, 0.14)"
-          );
+          grad.addColorStop(0, isSelected || isHovered ? "rgba(104, 181, 232, 0.38)" : "rgba(104, 181, 232, 0.14)");
           grad.addColorStop(1, "rgba(104, 181, 232, 0)");
           ctx.fillStyle = grad;
           ctx.beginPath();
@@ -1731,7 +1483,6 @@
           ctx.textBaseline = "middle";
           ctx.fillText(n.label, n.x, n.y);
         }
-
         ctx.restore();
       }
     }
@@ -1746,10 +1497,9 @@
 
     async function init() {
       whoamiPost = await fetchOptionalWhoami();
-
       try {
         articles = await fetchAllArticles();
-      } catch (err) {
+      } catch (_) {
         graphData = buildTagGraph([]);
         updateHUD();
         renderLogs();
@@ -1768,13 +1518,9 @@
       renderLogs();
       renderFilterChips();
 
-      const params = new URLSearchParams(window.location.search);
-      const postFile = params.get("post");
-      if (postFile) {
-        openPost(postFile, false);
-      } else {
-        resizeCanvas();
-      }
+      const postFile = new URLSearchParams(window.location.search).get("post");
+      if (postFile) openPost(postFile, false);
+      else resizeCanvas();
 
       requestAnimationFrame(loop);
     }
