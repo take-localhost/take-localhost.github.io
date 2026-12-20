@@ -493,27 +493,35 @@
     const POSTS_DIR = "./posts";
     const WHOAMI_FILE = "whoami.md";
 
-    const FALLBACK_WHOAMI = {
+const FALLBACK_WHOAMI = {
       file: WHOAMI_FILE,
-      title: "whoami — take@localhost",
+      title: "whoami",
       date: "SYS",
       pinned: true,
       system: true,
       nodes: [],
-      excerpt: "Identity, trajectory, and operating philosophy of this vault.",
+      excerpt: "このサイトの概要と、記事の読み方・運用メモ。",
       body: [
-        "```text",
-        "user:   take",
-        "host:   localhost",
-        "path:   Seoul -> Kamakura -> Tokyo -> Murdoch",
-        "focus:  Android / Linux / Security / Local LLM / Notes",
-        "```",
+        "このサイトは、学びや制作、検証、思考のログをまとめる個人ノートです。",
         "",
-        "このサイトは Markdown を `posts/` に置くだけで育つ個人ナレッジベース。",
-        "先頭の `SYS` エントリから、この vault の前提と記録を辿れるようにしている。",
+        "## 職業",
+        "- データサイエンティスト",
+        "- AIプログラマー",
+        "- 哲学者",
+        "- デザイナー",
+        "- 画家",
+        "- カードゲーマー（デュエリスト）",
+        "- 学生",
         "",
-        "- `posts/whoami.md` を置くと、この内容がそちらに差し替わる",
-        "- トピックノードをタップすると記事を絞り込める"
+        "## このサイトについて",
+        "- 断片的なメモや検証ログを Markdown で蓄積しています",
+        "- 内容は後から追記・修正することがあります",
+        "- 記事内のコードや手順は、環境によって結果が異なる場合があります",
+        "",
+        "## 使い方",
+        "- **Graph:** テーマのつながりを見ながら記事を絞り込めます",
+        "- **List:** タグや一覧から目的の記事を探せます",
+        "- **連絡・リンク:** フッターや各記事の案内からどうぞ"
       ].join("\n")
     };
 
