@@ -149,6 +149,16 @@
       font-weight: 600;
     }
 
+    .selection-info strong.is-sys {
+      color: var(--sys);
+    }
+
+    .hud-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .reset-btn {
       appearance: none;
       border: 1px solid var(--line);
@@ -163,6 +173,71 @@
 
     .reset-btn:hover {
       color: var(--ink);
+    }
+
+    .reset-btn.is-tree {
+      color: var(--sys);
+      border-color: rgba(94, 234, 212, 0.35);
+      background: var(--sys-soft);
+    }
+
+    /* Inline Mini Terminal (#1) */
+    .mini-term {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(94, 234, 212, 0.26);
+      background: linear-gradient(180deg, rgba(94, 234, 212, 0.06), rgba(8, 11, 16, 0.95));
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+      animation: termFadeIn 0.18s ease-out;
+    }
+
+    @keyframes termFadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .mini-term-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      color: var(--sys);
+    }
+
+    .mini-term-cmd {
+      font-weight: 600;
+    }
+
+    .mini-term-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-term-btn {
+      appearance: none;
+      border: 1px solid rgba(94, 234, 212, 0.25);
+      background: rgba(17, 22, 34, 0.8);
+      color: var(--ink-muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 1px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .mini-term-btn:hover {
+      color: var(--sys);
+    }
+
+    .mini-term-out {
+      color: #d6e4ff;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
     /* List Filter Bar */
@@ -503,9 +578,23 @@
         </div>
         <div class="graph-hud">
           <div id="selectionInfo" class="selection-info">
-            all entries — <span>tap a node (center: whoami)</span>
+            all entries — <span>tap whoami for shell / tree</span>
           </div>
-          <button id="resetBtn" class="reset-btn" type="button">reset</button>
+          <div class="hud-actions">
+            <button id="topoBtn" class="reset-btn" type="button">tags</button>
+            <button id="resetBtn" class="reset-btn" type="button">reset</button>
+          </div>
+        </div>
+        <div id="miniTerm" class="mini-term" style="display: none;">
+          <div class="mini-term-head">
+            <span id="miniTermCmd" class="mini-term-cmd">take@localhost:~$ whoami</span>
+            <div class="mini-term-controls">
+              <button id="miniTermNext" class="mini-term-btn" type="button">next cmd</button>
+              <button id="miniTermOpen" class="mini-term-btn" type="button">open full</button>
+              <button id="miniTermClose" class="mini-term-btn" type="button">×</button>
+            </div>
+          </div>
+          <div id="miniTermOut" class="mini-term-out"></div>
         </div>
       </section>
 
@@ -555,6 +644,27 @@
         "- 通常のトピックノードをタップすると記事を絞り込める"
       ].join("\n")
     };
+
+    function getShellSnippets(articleList, nodeCount) {
+      return [
+        {
+          cmd: "whoami",
+          out: "take — Android / Linux / Security / Local LLM tinkering & notes"
+        },
+        {
+          cmd: "uname -a",
+          out: "VaultOS 6.12-exp-log #1 SMP aarch64/x86_64 GNU/Markdown"
+        },
+        {
+          cmd: "uptime",
+          out: `route: Seoul -> Kamakura -> Tokyo -> Murdoch | ${articleList.length} logs, ${nodeCount} topic nodes`
+        },
+        {
+          cmd: "cat ~/.motto",
+          out: "Clean modularity over bloat. Own your stack, log what matters."
+        }
+      ];
+    }
 
     function stripHtmlComments(text) {
       return text.replace(/<!--[\s\S]*?-->/g, "");
@@ -848,7 +958,8 @@
       return loaded.filter(Boolean);
     }
 
-    function buildGraphFromArticles(articles) {
+    // Topology 1: Tag network around whoami
+    function buildTagGraph(articleList) {
       const nodeMap = new Map();
       const edgeMap = new Map();
 
@@ -857,6 +968,7 @@
           nodeMap.set(label, {
             id: label,
             label,
+            kind: isCore ? "core" : "tag",
             count: 0,
             isCore,
             x: 0,
@@ -885,7 +997,7 @@
 
       const coreNode = ensureNode(WHOAMI_NODE_ID, true);
 
-      for (const art of articles) {
+      for (const art of articleList) {
         const uniqueNodes = [...new Set(art.nodes || [])];
         for (const n of uniqueNodes) {
           ensureNode(n, false).count += 1;
@@ -907,12 +1019,63 @@
       return { nodes, edges: [...edgeMap.values()] };
     }
 
+    // Topology 2 (#4): Direct tree of all articles radiating from whoami
+    function buildArticleTreeGraph(articleList) {
+      const nodes = [
+        {
+          id: WHOAMI_NODE_ID,
+          label: WHOAMI_NODE_ID,
+          kind: "core",
+          isCore: true,
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          r: 24,
+          phase: 0,
+          speed: 0.0007
+        }
+      ];
+      const edges = [];
+
+      articleList.forEach((art, idx) => {
+        const shortLabel = art.file.replace(/\.md$/, "").slice(0, 12);
+        const nodeId = `post:${art.file}`;
+        nodes.push({
+          id: nodeId,
+          label: shortLabel,
+          fullTitle: art.title,
+          file: art.file,
+          kind: "post",
+          isCore: false,
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          r: 17,
+          phase: idx * 0.9,
+          speed: 0.001 + (idx % 4) * 0.0002
+        });
+        edges.push({
+          source: WHOAMI_NODE_ID,
+          target: nodeId,
+          isHub: true,
+          weight: 1
+        });
+      });
+
+      return { nodes, edges };
+    }
+
     // State
     let whoamiPost = FALLBACK_WHOAMI;
     let articles = [];
+    let graphTopology = "tags"; // "tags" | "tree"
     let graphData = { nodes: [], edges: [] };
     let selectedNode = null;
     let mode = "graph";
+    let shellIndex = -1;
+    let rippleTime = -9999;
 
     // DOM
     const brandHome = document.getElementById("brandHome");
@@ -928,13 +1091,55 @@
     const filterBar = document.getElementById("filterBar");
     const logsContainer = document.getElementById("logsContainer");
     const selectionInfo = document.getElementById("selectionInfo");
+    const topoBtn = document.getElementById("topoBtn");
     const resetBtn = document.getElementById("resetBtn");
+    const miniTerm = document.getElementById("miniTerm");
+    const miniTermCmd = document.getElementById("miniTermCmd");
+    const miniTermOut = document.getElementById("miniTermOut");
+    const miniTermNext = document.getElementById("miniTermNext");
+    const miniTermOpen = document.getElementById("miniTermOpen");
+    const miniTermClose = document.getElementById("miniTermClose");
     const stage = document.getElementById("graphStage");
     const canvas = document.getElementById("graphCanvas");
     const ctx = canvas.getContext("2d");
 
     let width = 0;
     let height = 0;
+
+    function rebuildGraph(preservePositions = false) {
+      const prevCoords = new Map(graphData.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
+      graphData = graphTopology === "tree"
+        ? buildArticleTreeGraph(articles)
+        : buildTagGraph(articles);
+
+      if (preservePositions) {
+        graphData.nodes.forEach((n) => {
+          const old = prevCoords.get(n.id);
+          if (old) {
+            n.x = old.x;
+            n.y = old.y;
+          }
+        });
+      }
+      layoutGraphNodes();
+    }
+
+    function layoutGraphNodes() {
+      if (!width || !height) return;
+      const outerNodes = graphData.nodes.filter((n) => !n.isCore);
+      graphData.nodes.forEach((n) => {
+        if (n.isCore) {
+          n.x = width * 0.5;
+          n.y = height * 0.5;
+        } else if (n.x === 0 && n.y === 0) {
+          const idx = outerNodes.indexOf(n);
+          const angle = (idx / Math.max(1, outerNodes.length)) * Math.PI * 2 - Math.PI / 2;
+          const rad = Math.min(width, height) * (graphTopology === "tree" ? 0.34 : 0.32);
+          n.x = width * 0.5 + Math.cos(angle) * rad;
+          n.y = height * 0.5 + Math.sin(angle) * rad;
+        }
+      });
+    }
 
     function resizeCanvas() {
       if (homeView.style.display === "none" || mode !== "graph") return;
@@ -945,28 +1150,43 @@
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      const topicNodes = graphData.nodes.filter((n) => !n.isCore);
-      graphData.nodes.forEach((n) => {
-        if (n.isCore) {
-          n.x = width * 0.5;
-          n.y = height * 0.5;
-        } else if (n.x === 0 && n.y === 0) {
-          const idx = topicNodes.indexOf(n);
-          const angle = (idx / Math.max(1, topicNodes.length)) * Math.PI * 2;
-          const rad = Math.min(width, height) * 0.32;
-          n.x = width * 0.5 + Math.cos(angle) * rad;
-          n.y = height * 0.5 + Math.sin(angle) * rad;
-        }
-      });
+      layoutGraphNodes();
     }
 
-    function setSelectedNode(nodeId) {
-      if (nodeId === WHOAMI_NODE_ID) {
-        openPost(WHOAMI_FILE, true);
+    function triggerWhoamiAction() {
+      rippleTime = performance.now();
+
+      // Cycle inline terminal command (#1)
+      const tagCount = new Set(articles.flatMap((a) => a.nodes || [])).size;
+      const snippets = getShellSnippets(articles, tagCount);
+      shellIndex = (shellIndex + 1) % snippets.length;
+      const current = snippets[shellIndex];
+
+      miniTermCmd.textContent = `take@localhost:~$ ${current.cmd}`;
+      miniTermOut.textContent = current.out;
+      miniTerm.style.display = "block";
+
+      // Also toggle topology between tag-web and article-tree (#4)
+      graphTopology = graphTopology === "tags" ? "tree" : "tags";
+      selectedNode = null;
+      topoBtn.textContent = graphTopology;
+      topoBtn.classList.toggle("is-tree", graphTopology === "tree");
+      rebuildGraph(false);
+      updateHUD();
+      renderLogs();
+      renderFilterChips();
+    }
+
+    function setSelectedNode(node) {
+      if (node.isCore || node.id === WHOAMI_NODE_ID) {
+        triggerWhoamiAction();
         return;
       }
-      selectedNode = selectedNode === nodeId ? null : nodeId;
+      if (node.kind === "post" && node.file) {
+        openPost(node.file, true);
+        return;
+      }
+      selectedNode = selectedNode === node.id ? null : node.id;
       updateHUD();
       renderLogs();
       renderFilterChips();
@@ -975,13 +1195,15 @@
     function updateHUD() {
       if (selectedNode) {
         selectionInfo.innerHTML = `node: <strong>${escapeHtml(selectedNode)}</strong>`;
+      } else if (graphTopology === "tree") {
+        selectionInfo.innerHTML = `tree: <strong class="is-sys">whoami → ${articles.length} posts</strong>`;
       } else {
-        selectionInfo.innerHTML = `all entries — <span>tap a node (center: whoami)</span>`;
+        selectionInfo.innerHTML = `all entries — <span>tap whoami for shell / tree</span>`;
       }
     }
 
     function renderFilterChips() {
-      const topicLabels = graphData.nodes.filter((n) => !n.isCore).map((n) => n.label);
+      const topicLabels = [...new Set(articles.flatMap((a) => a.nodes || []))];
       const labels = ["All", ...topicLabels];
       filterBar.innerHTML = "";
       labels.forEach((label) => {
@@ -1066,7 +1288,10 @@
         el.querySelectorAll(".node-tag").forEach((tag) => {
           tag.addEventListener("click", (e) => {
             e.preventDefault();
-            setSelectedNode(tag.dataset.node);
+            selectedNode = selectedNode === tag.dataset.node ? null : tag.dataset.node;
+            updateHUD();
+            renderLogs();
+            renderFilterChips();
           });
         });
 
@@ -1136,6 +1361,10 @@
 
       postContentWrap.querySelectorAll(".node-tag").forEach((tag) => {
         tag.addEventListener("click", () => {
+          graphTopology = "tags";
+          topoBtn.textContent = "tags";
+          topoBtn.classList.remove("is-tree");
+          rebuildGraph(false);
           selectedNode = tag.dataset.node;
           updateHUD();
           renderLogs();
@@ -1169,6 +1398,31 @@
       }
     });
 
+    miniTermNext.addEventListener("click", () => {
+      const tagCount = new Set(articles.flatMap((a) => a.nodes || [])).size;
+      const snippets = getShellSnippets(articles, tagCount);
+      shellIndex = (shellIndex + 1) % snippets.length;
+      miniTermCmd.textContent = `take@localhost:~$ ${snippets[shellIndex].cmd}`;
+      miniTermOut.textContent = snippets[shellIndex].out;
+    });
+
+    miniTermOpen.addEventListener("click", () => openPost(WHOAMI_FILE, true));
+    miniTermClose.addEventListener("click", () => {
+      miniTerm.style.display = "none";
+    });
+
+    topoBtn.addEventListener("click", () => {
+      rippleTime = performance.now();
+      graphTopology = graphTopology === "tags" ? "tree" : "tags";
+      selectedNode = null;
+      topoBtn.textContent = graphTopology;
+      topoBtn.classList.toggle("is-tree", graphTopology === "tree");
+      rebuildGraph(false);
+      updateHUD();
+      renderLogs();
+      renderFilterChips();
+    });
+
     window.addEventListener("popstate", () => {
       const params = new URLSearchParams(window.location.search);
       const postFile = params.get("post");
@@ -1199,6 +1453,14 @@
 
     resetBtn.addEventListener("click", () => {
       selectedNode = null;
+      miniTerm.style.display = "none";
+      shellIndex = -1;
+      if (graphTopology !== "tags") {
+        graphTopology = "tags";
+        topoBtn.textContent = "tags";
+        topoBtn.classList.remove("is-tree");
+        rebuildGraph(false);
+      }
       updateHUD();
       renderLogs();
       renderFilterChips();
@@ -1254,7 +1516,7 @@
       if (!draggingNode) return;
       const tapped = draggingNode;
       draggingNode = null;
-      if (movedDistance < 10) setSelectedNode(tapped.id);
+      if (movedDistance < 10) setSelectedNode(tapped);
     });
 
     canvas.addEventListener("pointerleave", () => {
@@ -1292,7 +1554,7 @@
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const dist = Math.hypot(dx, dy) || 1;
-          const minDist = a.r + b.r + 38;
+          const minDist = a.r + b.r + (graphTopology === "tree" ? 30 : 38);
           if (dist < minDist) {
             const force = ((minDist - dist) / minDist) * 0.04;
             const nx = dx / dist;
@@ -1303,7 +1565,7 @@
         }
       }
 
-      const idealLen = Math.min(width, height) * 0.36;
+      const idealLen = Math.min(width, height) * (graphTopology === "tree" ? 0.34 : 0.36);
       for (const edge of graphData.edges) {
         const a = map.get(edge.source);
         const b = map.get(edge.target);
@@ -1311,7 +1573,7 @@
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy) || 1;
-        const diff = (dist - idealLen) * (edge.isHub ? 0.00018 : 0.00045);
+        const diff = (dist - idealLen) * (edge.isHub ? 0.00024 : 0.00045);
         const nx = dx / dist;
         const ny = dy / dist;
         if (!a.isCore && a !== draggingNode) { a.vx += nx * diff; a.vy += ny * diff; }
@@ -1348,6 +1610,23 @@
         }
       }
 
+      // Expanding ripple when whoami is tapped
+      const rippleAge = time - rippleTime;
+      if (rippleAge >= 0 && rippleAge < 700) {
+        const core = map.get(WHOAMI_NODE_ID);
+        if (core) {
+          const progress = rippleAge / 700;
+          const maxR = Math.max(width, height) * 0.55;
+          ctx.save();
+          ctx.strokeStyle = `rgba(94, 234, 212, ${(1 - progress) * 0.45})`;
+          ctx.lineWidth = 2 * (1 - progress);
+          ctx.beginPath();
+          ctx.arc(core.x, core.y, core.r + progress * maxR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
       for (const e of graphData.edges) {
         const a = map.get(e.source);
         const b = map.get(e.target);
@@ -1361,9 +1640,9 @@
         ctx.lineTo(b.x, b.y);
         if (e.isHub) {
           ctx.strokeStyle = highlighted
-            ? "rgba(94, 234, 212, 0.22)"
+            ? (graphTopology === "tree" ? "rgba(94, 234, 212, 0.34)" : "rgba(94, 234, 212, 0.22)")
             : "rgba(94, 234, 212, 0.03)";
-          ctx.lineWidth = highlighted ? 1.2 : 0.8;
+          ctx.lineWidth = highlighted ? 1.25 : 0.8;
         } else {
           ctx.strokeStyle = highlighted
             ? `rgba(104, 181, 232, ${Math.min(0.55, 0.2 + e.weight * 0.09)})`
@@ -1407,6 +1686,21 @@
 
           ctx.fillStyle = "#e6fffb";
           ctx.font = `700 10.5px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(n.label, n.x, n.y);
+        } else if (n.kind === "post") {
+          const radius = isHovered ? n.r * 1.1 : n.r;
+          ctx.fillStyle = isHovered ? "#132925" : "#0e1a1d";
+          ctx.strokeStyle = isHovered ? "#8ef6e4" : "rgba(94, 234, 212, 0.5)";
+          ctx.lineWidth = isHovered ? 2 : 1.2;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = isHovered ? "#ffffff" : "#c9f7ee";
+          ctx.font = `600 10px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(n.label, n.x, n.y);
@@ -1456,7 +1750,7 @@
       try {
         articles = await fetchAllArticles();
       } catch (err) {
-        graphData = buildGraphFromArticles([]);
+        graphData = buildTagGraph([]);
         updateHUD();
         renderLogs();
         renderFilterChips();
@@ -1469,7 +1763,7 @@
         return;
       }
 
-      graphData = buildGraphFromArticles(articles);
+      graphData = buildTagGraph(articles);
       updateHUD();
       renderLogs();
       renderFilterChips();
