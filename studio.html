@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>アトリエ — 小説・絵画・哲学</title>
+  <title>アトリエ — 小説・絵画・哲学（準備中）</title>
   <style>
     :root {
       --bg: #f4efe6;
@@ -151,6 +151,17 @@
       transform: translateY(-1px);
     }
 
+    .entry.is-wip {
+      cursor: default;
+      border-style: dashed;
+      background: transparent;
+    }
+
+    .entry.is-wip:hover {
+      border-color: var(--line);
+      transform: none;
+    }
+
     .entry-kicker {
       font-size: 11.5px;
       color: var(--accent);
@@ -259,7 +270,7 @@
     <header class="masthead">
       <div>
         <h1 class="site-name" id="realmHeading">書斎・画廊</h1>
-        <div class="site-note" id="realmDesc">vault とは独立した作品索引（./works/manifest.json）</div>
+        <div class="site-note" id="realmDesc">準備中 — vault とは独立した作品索引（./works/manifest.json）</div>
       </div>
       <a class="vault-return" id="vaultReturn" href="./index.html">← take's vault</a>
     </header>
@@ -272,8 +283,8 @@
 
     <section id="indexSection">
       <div class="index-meta">
-        <span id="indexSource">索引: 内蔵サンプル</span>
-        <span id="indexCount">0 件</span>
+        <span id="indexSource">状態: 準備中</span>
+        <span id="indexCount">準備中</span>
       </div>
       <div class="entries" id="entries"></div>
     </section>
@@ -296,46 +307,19 @@
     document.getElementById("vaultReturn").href = VAULT_URL;
 
     const REALM_META = {
-      novel: { heading: "小説・掌編", desc: "物語と断章の読書面。縦書き表示にも対応。" },
-      atelier: { heading: "画廊・習作", desc: "色と構図の記録。キャプションは最小限。" },
-      philosophy: { heading: "哲学・断想", desc: "前提を問い直すための短いノート。" }
+      novel: { heading: "小説・掌編", desc: "現在準備中です。公開準備が整い次第、ここに並びます。" },
+      atelier: { heading: "画廊・習作", desc: "現在準備中です。公開準備が整い次第、ここに並びます。" },
+      philosophy: { heading: "哲学・断想", desc: "現在準備中です。公開準備が整い次第、ここに並びます。" }
     };
 
-    const FALLBACK_WORKS = {
-      novel: [
-        {
-          id: "dawn-hand",
-          date: "第一稿",
-          tag: "短編",
-          title: "夜明け前の手札",
-          summary: "静かな部屋で交わされる短い対話と、残された条件。",
-          body: "机の上に置かれた紙片は、まだインクが乾ききっていなかった。\n\n「これで全部か」\n「足りない分は、あとで足せばいい」"
-        }
-      ],
-      atelier: [
-        {
-          id: "iron-blue",
-          date: "2026",
-          tag: "習作",
-          title: "鉄青の残光",
-          summary: "逆光と影の境界だけを追ったスケッチ。",
-          image: "",
-          body: "彩度を落とした青の上に、わずかな暖色だけを置く実験。"
-        }
-      ],
-      philosophy: [
-        {
-          id: "asymmetry",
-          date: "断章",
-          tag: "概念",
-          title: "記録と記憶の非対称性",
-          summary: "外部化されたログが思考の形をどう変えるか。",
-          body: "保存できるという前提は、忘れるための余白を奪うのか、それとも別の問いをひらくのか。"
-        }
-      ]
+    const EMPTY_WORKS = {
+      novel: [],
+      atelier: [],
+      philosophy: []
     };
 
-    let worksData = FALLBACK_WORKS;
+    let worksData = EMPTY_WORKS;
+    let hasManifest = false;
     let currentRealm = "novel";
     let isVertical = false;
 
@@ -352,15 +336,26 @@
         const json = await res.json();
         if (json && typeof json === "object") {
           worksData = {
-            novel: Array.isArray(json.novel) ? json.novel : FALLBACK_WORKS.novel,
-            atelier: Array.isArray(json.atelier) ? json.atelier : FALLBACK_WORKS.atelier,
-            philosophy: Array.isArray(json.philosophy) ? json.philosophy : FALLBACK_WORKS.philosophy
+            novel: Array.isArray(json.novel) ? json.novel : [],
+            atelier: Array.isArray(json.atelier) ? json.atelier : [],
+            philosophy: Array.isArray(json.philosophy) ? json.philosophy : []
           };
-          document.getElementById("indexSource").textContent = "索引: works/manifest.json";
+          hasManifest = true;
         }
       } catch (_) {
-        // 静的配置前のフォールバックを維持
+        // 準備中状態を維持
       }
+    }
+
+    function renderWipCard(meta) {
+      const card = document.createElement("div");
+      card.className = "entry is-wip";
+      card.innerHTML = `
+        <div class="entry-kicker">WIP · COMING SOON</div>
+        <h2 class="entry-title">${meta.heading} — 準備中</h2>
+        <p class="entry-summary">作品の整理と公開準備を進めています。</p>
+      `;
+      entriesEl.appendChild(card);
     }
 
     function renderList() {
@@ -370,12 +365,18 @@
       document.body.dataset.realm = currentRealm;
       document.getElementById("realmHeading").textContent = meta.heading;
       document.getElementById("realmDesc").textContent = meta.desc;
-      document.getElementById("indexCount").textContent = `${items.length} 件`;
+      document.getElementById("indexSource").textContent = hasManifest ? "索引: works/manifest.json" : "状態: 準備中";
+      document.getElementById("indexCount").textContent = items.length > 0 ? `${items.length} 件` : "準備中";
 
       readerEl.style.display = "none";
       indexSection.style.display = "block";
-      entriesEl.className = currentRealm === "atelier" ? "entries atelier-grid" : "entries";
+      entriesEl.className = currentRealm === "atelier" && items.length > 0 ? "entries atelier-grid" : "entries";
       entriesEl.innerHTML = "";
+
+      if (items.length === 0) {
+        renderWipCard(meta);
+        return;
+      }
 
       items.forEach((item) => {
         const card = document.createElement("div");
