@@ -15,6 +15,8 @@
       --line: rgba(230, 235, 245, 0.08);
       --accent: #68b5e8;
       --accent-soft: rgba(104, 181, 232, 0.14);
+      --sys: #5eead4;
+      --sys-soft: rgba(94, 234, 212, 0.14);
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
     }
@@ -116,7 +118,7 @@
       overflow: hidden;
       border: 1px solid var(--line);
       background:
-        radial-gradient(circle at 50% 35%, rgba(104, 181, 232, 0.08), transparent 65%),
+        radial-gradient(circle at 50% 45%, rgba(104, 181, 232, 0.09), transparent 65%),
         linear-gradient(180deg, #0d131f 0%, #090c12 100%);
       touch-action: none;
     }
@@ -205,6 +207,15 @@
       border-bottom: 1px solid var(--line);
     }
 
+    .log-item.pinned-sys {
+      margin-top: 10px;
+      padding: 14px 16px;
+      border: 1px solid rgba(94, 234, 212, 0.28);
+      border-left: 3px solid var(--sys);
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(94, 234, 212, 0.07), rgba(17, 22, 34, 0.85));
+    }
+
     .log-meta {
       display: flex;
       flex-wrap: wrap;
@@ -214,6 +225,16 @@
       font-size: 12px;
       color: var(--ink-muted);
       margin-bottom: 6px;
+    }
+
+    .sys-badge {
+      color: var(--sys);
+      background: var(--sys-soft);
+      border: 1px solid rgba(94, 234, 212, 0.35);
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
     }
 
     .node-tag {
@@ -237,6 +258,10 @@
 
     .log-link:hover .log-title {
       color: var(--accent);
+    }
+
+    .pinned-sys .log-link:hover .log-title {
+      color: var(--sys);
     }
 
     .log-title {
@@ -287,6 +312,10 @@
       padding-bottom: 16px;
       border-bottom: 1px solid var(--line);
       margin-bottom: 20px;
+    }
+
+    .post-header.is-system {
+      border-bottom-color: rgba(94, 234, 212, 0.3);
     }
 
     .post-title {
@@ -442,6 +471,15 @@
       display: flex;
       justify-content: space-between;
     }
+
+    .footer-whoami {
+      color: var(--sys);
+      cursor: pointer;
+    }
+
+    .footer-whoami:hover {
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
@@ -465,7 +503,7 @@
         </div>
         <div class="graph-hud">
           <div id="selectionInfo" class="selection-info">
-            all entries — <span>tap a node to filter</span>
+            all entries — <span>tap a node (center: whoami)</span>
           </div>
           <button id="resetBtn" class="reset-btn" type="button">reset</button>
         </div>
@@ -485,12 +523,38 @@
 
     <footer>
       <span># for IT folks</span>
-      <span>take@localhost</span>
+      <span id="footerWhoami" class="footer-whoami" role="button" tabindex="0">take@localhost</span>
     </footer>
   </div>
 
   <script>
     const POSTS_DIR = "./posts";
+    const WHOAMI_FILE = "whoami.md";
+    const WHOAMI_NODE_ID = "whoami";
+
+    const FALLBACK_WHOAMI = {
+      file: WHOAMI_FILE,
+      title: "whoami — take@localhost",
+      date: "SYS",
+      pinned: true,
+      system: true,
+      nodes: [],
+      excerpt: "Identity, trajectory, and operating philosophy of this vault.",
+      body: [
+        "```text",
+        "user:   take",
+        "host:   localhost",
+        "path:   Seoul -> Kamakura -> Tokyo -> Murdoch",
+        "focus:  Android / Linux / Security / Local LLM / Notes",
+        "```",
+        "",
+        "このサイトは Markdown を `posts/` に置くだけで育つ個人ナレッジベース。",
+        "中心のノードや先頭の `SYS` エントリから、この vault の前提と記録を辿れるようにしている。",
+        "",
+        "- `posts/whoami.md` を置くと、この内容がそちらに差し替わる",
+        "- 通常のトピックノードをタップすると記事を絞り込める"
+      ].join("\n")
+    };
 
     function stripHtmlComments(text) {
       return text.replace(/<!--[\s\S]*?-->/g, "");
@@ -506,7 +570,6 @@
       return new URL(src, postBaseUrl).href;
     }
 
-    // Frontmatter parser
     function parseMarkdownPost(rawText, fileName) {
       const match = rawText.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n?([\s\S]*)$/);
       const meta = {};
@@ -541,17 +604,21 @@
         .replace(/\s+/g, " ")
         .trim();
 
+      const isSystem = meta.type === "system" || fileName === WHOAMI_FILE;
+      const isPinned = meta.pinned === "true" || isSystem;
+
       return {
         file: fileName,
         title: meta.title || fileName.replace(/\.md$/, ""),
-        date: meta.date || "",
+        date: isSystem ? (meta.date || "SYS") : (meta.date || ""),
+        pinned: isPinned,
+        system: isSystem,
         nodes: Array.isArray(meta.nodes) ? meta.nodes : [],
         excerpt: meta.summary || cleanBodyForExcerpt,
         body
       };
     }
 
-    // Minimal safe Markdown to HTML renderer
     function escapeHtml(str) {
       return str
         .replace(/&/g, "&amp;")
@@ -570,12 +637,10 @@
 
       let working = text;
 
-      // 1. インラインコード `...` を先に退避
       working = working.replace(/`([^`]+)`/g, (_, code) => {
         return stash(`<code class="inline-code">${escapeHtml(code)}</code>`);
       });
 
-      // 2. 画像 ![alt](src) を退避（リンクより先に処理）
       working = working.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g, (_, alt, src, title) => {
         const resolvedSrc = resolveImageSrc(src);
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
@@ -584,18 +649,14 @@
         );
       });
 
-      // 3. リンク [text](url) を退避
       working = working.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
         return stash(
           `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
         );
       });
 
-      // 4. エスケープ＆太字変換
       let out = escapeHtml(working);
       out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-
-      // 5. 退避したHTMLを復元
       out = out.replace(/@@INLINE_(\d+)@@/g, (_, idx) => tokens[Number(idx)] || "");
       return out;
     }
@@ -603,7 +664,7 @@
     function renderQuoteBlock(quoteLines) {
       const cleaned = quoteLines.map((l) => l.replace(/^>\s?/, "").trim());
       const parts = [];
-      let listType = null; // "ul" | "ol"
+      let listType = null;
       let listItems = [];
 
       const flushList = () => {
@@ -655,7 +716,7 @@
 
       const lines = textWithPlaceholders.split(/\r?\n/);
       const html = [];
-      let activeList = null; // "ul" | "ol"
+      let activeList = null;
       let quoteBuffer = [];
 
       const closeList = () => {
@@ -756,7 +817,17 @@
       return { html: html.join("\n"), codeBlocks };
     }
 
-    // Load manifest & markdown files
+    async function fetchOptionalWhoami() {
+      try {
+        const res = await fetch(`${POSTS_DIR}/${encodeURIComponent(WHOAMI_FILE)}`, { cache: "no-store" });
+        if (!res.ok) return FALLBACK_WHOAMI;
+        const text = await res.text();
+        return parseMarkdownPost(text, WHOAMI_FILE);
+      } catch (_) {
+        return FALLBACK_WHOAMI;
+      }
+    }
+
     async function fetchAllArticles() {
       const res = await fetch(`${POSTS_DIR}/manifest.json`, { cache: "no-store" });
       if (!res.ok) throw new Error("manifest.json could not be loaded");
@@ -766,7 +837,7 @@
       const loaded = await Promise.all(
         list.map(async (item) => {
           const fileName = typeof item === "string" ? item : item.file;
-          if (!fileName) return null;
+          if (!fileName || fileName === WHOAMI_FILE) return null;
           const fileRes = await fetch(`${POSTS_DIR}/${encodeURIComponent(fileName)}`, { cache: "no-store" });
           if (!fileRes.ok) return null;
           const text = await fileRes.text();
@@ -781,56 +852,63 @@
       const nodeMap = new Map();
       const edgeMap = new Map();
 
-      const ensureNode = (label) => {
+      const ensureNode = (label, isCore = false) => {
         if (!nodeMap.has(label)) {
           nodeMap.set(label, {
             id: label,
             label,
             count: 0,
+            isCore,
             x: 0,
             y: 0,
             vx: 0,
             vy: 0,
-            r: 18,
+            r: isCore ? 24 : 18,
             phase: Math.random() * Math.PI * 2,
-            speed: 0.0011 + Math.random() * 0.0007
+            speed: isCore ? 0.0007 : 0.0011 + Math.random() * 0.0007
           });
         }
         return nodeMap.get(label);
       };
 
-      const addEdge = (a, b) => {
+      const addEdge = (a, b, isHub = false) => {
         if (a === b) return;
         const pair = [a, b].sort();
         const key = `${pair[0]}--${pair[1]}`;
         edgeMap.set(key, {
           source: pair[0],
           target: pair[1],
+          isHub,
           weight: (edgeMap.get(key)?.weight || 0) + 1
         });
       };
 
+      const coreNode = ensureNode(WHOAMI_NODE_ID, true);
+
       for (const art of articles) {
         const uniqueNodes = [...new Set(art.nodes || [])];
         for (const n of uniqueNodes) {
-          ensureNode(n).count += 1;
+          ensureNode(n, false).count += 1;
+          addEdge(WHOAMI_NODE_ID, n, true);
         }
         for (let i = 0; i < uniqueNodes.length; i++) {
           for (let j = i + 1; j < uniqueNodes.length; j++) {
-            addEdge(uniqueNodes[i], uniqueNodes[j]);
+            addEdge(uniqueNodes[i], uniqueNodes[j], false);
           }
         }
       }
 
       const nodes = [...nodeMap.values()].map((n) => ({
         ...n,
-        r: Math.min(25, Math.max(16, 15 + n.count * 2.2))
+        r: n.isCore ? 24 : Math.min(26, Math.max(16, 15 + n.count * 2.2))
       }));
 
+      coreNode.r = 24;
       return { nodes, edges: [...edgeMap.values()] };
     }
 
     // State
+    let whoamiPost = FALLBACK_WHOAMI;
     let articles = [];
     let graphData = { nodes: [], edges: [] };
     let selectedNode = null;
@@ -838,6 +916,7 @@
 
     // DOM
     const brandHome = document.getElementById("brandHome");
+    const footerWhoami = document.getElementById("footerWhoami");
     const modeSwitch = document.getElementById("modeSwitch");
     const btnGraph = document.getElementById("btnGraph");
     const btnList = document.getElementById("btnList");
@@ -867,10 +946,15 @@
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      graphData.nodes.forEach((n, idx) => {
-        if (n.x === 0 && n.y === 0) {
-          const angle = (idx / Math.max(1, graphData.nodes.length)) * Math.PI * 2;
-          const rad = Math.min(width, height) * 0.25;
+      const topicNodes = graphData.nodes.filter((n) => !n.isCore);
+      graphData.nodes.forEach((n) => {
+        if (n.isCore) {
+          n.x = width * 0.5;
+          n.y = height * 0.5;
+        } else if (n.x === 0 && n.y === 0) {
+          const idx = topicNodes.indexOf(n);
+          const angle = (idx / Math.max(1, topicNodes.length)) * Math.PI * 2;
+          const rad = Math.min(width, height) * 0.32;
           n.x = width * 0.5 + Math.cos(angle) * rad;
           n.y = height * 0.5 + Math.sin(angle) * rad;
         }
@@ -878,6 +962,10 @@
     }
 
     function setSelectedNode(nodeId) {
+      if (nodeId === WHOAMI_NODE_ID) {
+        openPost(WHOAMI_FILE, true);
+        return;
+      }
       selectedNode = selectedNode === nodeId ? null : nodeId;
       updateHUD();
       renderLogs();
@@ -888,12 +976,13 @@
       if (selectedNode) {
         selectionInfo.innerHTML = `node: <strong>${escapeHtml(selectedNode)}</strong>`;
       } else {
-        selectionInfo.innerHTML = `all entries — <span>tap a node to filter</span>`;
+        selectionInfo.innerHTML = `all entries — <span>tap a node (center: whoami)</span>`;
       }
     }
 
     function renderFilterChips() {
-      const labels = ["All", ...graphData.nodes.map((n) => n.label)];
+      const topicLabels = graphData.nodes.filter((n) => !n.isCore).map((n) => n.label);
+      const labels = ["All", ...topicLabels];
       filterBar.innerHTML = "";
       labels.forEach((label) => {
         const active = (label === "All" && !selectedNode) || selectedNode === label;
@@ -911,16 +1000,45 @@
       });
     }
 
+    function renderPinnedWhoami() {
+      const el = document.createElement("article");
+      el.className = "log-item pinned-sys";
+      const postUrl = `?post=${encodeURIComponent(whoamiPost.file)}`;
+
+      el.innerHTML = `
+        <div class="log-meta">
+          <span class="sys-badge">SYS / PINNED</span>
+          <span>${escapeHtml(whoamiPost.file)}</span>
+        </div>
+        <a class="log-link" href="${postUrl}" data-file="${escapeHtml(whoamiPost.file)}">
+          <h2 class="log-title">${escapeHtml(whoamiPost.title)}</h2>
+          <p class="log-excerpt">${escapeHtml(whoamiPost.excerpt)}</p>
+        </a>
+      `;
+
+      el.querySelector(".log-link").addEventListener("click", (e) => {
+        e.preventDefault();
+        openPost(whoamiPost.file, true);
+      });
+
+      logsContainer.appendChild(el);
+    }
+
     function renderLogs() {
       const filtered = selectedNode
         ? articles.filter((a) => (a.nodes || []).includes(selectedNode))
         : articles;
 
       logsContainer.innerHTML = "";
+      renderPinnedWhoami();
+
       if (filtered.length === 0) {
-        logsContainer.innerHTML = `<div class="status-msg">${
-          selectedNode ? `no logs for "${escapeHtml(selectedNode)}"` : "no posts found in posts/"
-        }</div>`;
+        const empty = document.createElement("div");
+        empty.className = "status-msg";
+        empty.textContent = selectedNode
+          ? `no logs for "${selectedNode}"`
+          : "no posts found in posts/";
+        logsContainer.appendChild(empty);
         return;
       }
 
@@ -961,7 +1079,6 @@
       });
     }
 
-    // Navigation between Home and Single Post
     function showHome(pushHistory = false) {
       postView.style.display = "none";
       homeView.style.display = "block";
@@ -975,7 +1092,10 @@
     }
 
     function openPost(fileName, pushHistory = false) {
-      const art = articles.find((a) => a.file === fileName);
+      const art = fileName === WHOAMI_FILE
+        ? whoamiPost
+        : articles.find((a) => a.file === fileName);
+
       homeView.style.display = "none";
       modeSwitch.style.display = "none";
       postView.style.display = "block";
@@ -997,12 +1117,16 @@
         .map((n) => `<span class="node-tag" data-node="${escapeHtml(n)}">${escapeHtml(n)}</span>`)
         .join("");
 
+      const badgeHtml = art.system
+        ? `<span class="sys-badge">SYS / PINNED</span>`
+        : `<span>${escapeHtml(art.date)}</span>`;
+
       const rendered = renderMarkdown(art.body);
 
       postContentWrap.innerHTML = `
-        <div class="post-header">
+        <div class="post-header ${art.system ? "is-system" : ""}">
           <div class="log-meta">
-            <span>${escapeHtml(art.date)}</span>
+            ${badgeHtml}
             ${tagsHtml}
           </div>
           <h1 class="post-title">${escapeHtml(art.title)}</h1>
@@ -1036,6 +1160,7 @@
     }
 
     brandHome.addEventListener("click", () => showHome(true));
+    footerWhoami.addEventListener("click", () => openPost(WHOAMI_FILE, true));
     backBtn.addEventListener("click", () => {
       if (history.state && history.state.post) {
         history.back();
@@ -1054,7 +1179,6 @@
       }
     });
 
-    // Mode switching
     btnGraph.addEventListener("click", () => {
       mode = "graph";
       btnGraph.classList.add("active");
@@ -1077,9 +1201,11 @@
       selectedNode = null;
       updateHUD();
       renderLogs();
+      renderFilterChips();
     });
 
     // Pointer interaction for graph
+    let hoveredNode = null;
     let draggingNode = null;
     let pointerDownPos = { x: 0, y: 0 };
     let movedDistance = 0;
@@ -1092,7 +1218,7 @@
     function hitTest(px, py) {
       for (let i = graphData.nodes.length - 1; i >= 0; i--) {
         const n = graphData.nodes[i];
-        if (Math.hypot(px - n.x, py - n.y) <= n.r + 10) return n;
+        if (Math.hypot(px - n.x, py - n.y) <= n.r + 12) return n;
       }
       return null;
     }
@@ -1109,12 +1235,17 @@
     });
 
     canvas.addEventListener("pointermove", (e) => {
-      if (!draggingNode) return;
       const pos = getPointerPos(e);
+      if (!draggingNode) {
+        hoveredNode = hitTest(pos.x, pos.y);
+        canvas.style.cursor = hoveredNode ? "pointer" : "default";
+        return;
+      }
       movedDistance += Math.hypot(pos.x - pointerDownPos.x, pos.y - pointerDownPos.y);
       pointerDownPos = pos;
-      draggingNode.x = Math.max(draggingNode.r + 8, Math.min(width - draggingNode.r - 8, pos.x));
-      draggingNode.y = Math.max(draggingNode.r + 8, Math.min(height - draggingNode.r - 8, pos.y));
+      if (draggingNode.isCore) return;
+      draggingNode.x = Math.max(draggingNode.r + 10, Math.min(width - draggingNode.r - 10, pos.x));
+      draggingNode.y = Math.max(draggingNode.r + 10, Math.min(height - draggingNode.r - 10, pos.y));
       draggingNode.vx = 0;
       draggingNode.vy = 0;
     });
@@ -1123,7 +1254,12 @@
       if (!draggingNode) return;
       const tapped = draggingNode;
       draggingNode = null;
-      if (movedDistance < 8) setSelectedNode(tapped.id);
+      if (movedDistance < 10) setSelectedNode(tapped.id);
+    });
+
+    canvas.addEventListener("pointerleave", () => {
+      hoveredNode = null;
+      canvas.style.cursor = "default";
     });
 
     // Underwater physics
@@ -1135,11 +1271,18 @@
       const cy = height * 0.5;
 
       for (const n of graphData.nodes) {
+        if (n.isCore) {
+          const targetX = cx + Math.cos(time * n.speed) * 3;
+          const targetY = cy + Math.sin(time * n.speed * 0.9) * 3;
+          n.x += (targetX - n.x) * 0.16;
+          n.y += (targetY - n.y) * 0.16;
+          continue;
+        }
         if (n === draggingNode) continue;
-        const floatX = Math.cos(time * n.speed + n.phase) * 0.014;
-        const floatY = Math.sin(time * n.speed * 0.85 + n.phase * 1.3) * 0.016;
-        n.vx += floatX + (cx - n.x) * 0.00018;
-        n.vy += floatY + (cy - n.y) * 0.00018;
+        const floatX = Math.cos(time * n.speed + n.phase) * 0.012;
+        const floatY = Math.sin(time * n.speed * 0.85 + n.phase * 1.3) * 0.014;
+        n.vx += floatX + (cx - n.x) * 0.00014;
+        n.vy += floatY + (cy - n.y) * 0.00014;
       }
 
       for (let i = 0; i < graphData.nodes.length; i++) {
@@ -1149,18 +1292,18 @@
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const dist = Math.hypot(dx, dy) || 1;
-          const minDist = a.r + b.r + 32;
+          const minDist = a.r + b.r + 38;
           if (dist < minDist) {
-            const force = ((minDist - dist) / minDist) * 0.035;
+            const force = ((minDist - dist) / minDist) * 0.04;
             const nx = dx / dist;
             const ny = dy / dist;
-            if (a !== draggingNode) { a.vx -= nx * force; a.vy -= ny * force; }
-            if (b !== draggingNode) { b.vx += nx * force; b.vy += ny * force; }
+            if (!a.isCore && a !== draggingNode) { a.vx -= nx * force; a.vy -= ny * force; }
+            if (!b.isCore && b !== draggingNode) { b.vx += nx * force; b.vy += ny * force; }
           }
         }
       }
 
-      const idealLen = Math.min(width, height) * 0.34;
+      const idealLen = Math.min(width, height) * 0.36;
       for (const edge of graphData.edges) {
         const a = map.get(edge.source);
         const b = map.get(edge.target);
@@ -1168,22 +1311,22 @@
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy) || 1;
-        const diff = (dist - idealLen) * 0.00045;
+        const diff = (dist - idealLen) * (edge.isHub ? 0.00018 : 0.00045);
         const nx = dx / dist;
         const ny = dy / dist;
-        if (a !== draggingNode) { a.vx += nx * diff; a.vy += ny * diff; }
-        if (b !== draggingNode) { b.vx -= nx * diff; b.vy -= ny * diff; }
+        if (!a.isCore && a !== draggingNode) { a.vx += nx * diff; a.vy += ny * diff; }
+        if (!b.isCore && b !== draggingNode) { b.vx -= nx * diff; b.vy -= ny * diff; }
       }
 
-      const damping = 0.92;
+      const damping = 0.91;
       for (const n of graphData.nodes) {
-        if (n === draggingNode) continue;
+        if (n.isCore || n === draggingNode) continue;
         n.vx *= damping;
         n.vy *= damping;
         n.x += n.vx;
         n.y += n.vy;
 
-        const pad = n.r + 12;
+        const pad = n.r + 14;
         if (n.x < pad) { n.x = pad; n.vx = Math.abs(n.vx) * 0.4; }
         if (n.x > width - pad) { n.x = width - pad; n.vx = -Math.abs(n.vx) * 0.4; }
         if (n.y < pad) { n.y = pad; n.vy = Math.abs(n.vy) * 0.4; }
@@ -1191,16 +1334,17 @@
       }
     }
 
-    function drawGraph() {
+    function drawGraph(time = 0) {
       ctx.clearRect(0, 0, width, height);
       const map = nodeById();
+      const focusId = selectedNode || hoveredNode?.id || null;
 
       const connected = new Set();
-      if (selectedNode) {
-        connected.add(selectedNode);
+      if (focusId) {
+        connected.add(focusId);
         for (const e of graphData.edges) {
-          if (e.source === selectedNode) connected.add(e.target);
-          if (e.target === selectedNode) connected.add(e.source);
+          if (e.source === focusId) connected.add(e.target);
+          if (e.target === focusId) connected.add(e.source);
         }
       }
 
@@ -1210,50 +1354,89 @@
         if (!a || !b) continue;
 
         const highlighted =
-          !selectedNode || (e.source === selectedNode || e.target === selectedNode);
+          !focusId || e.source === focusId || e.target === focusId;
 
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
-        ctx.strokeStyle = highlighted
-          ? `rgba(104, 181, 232, ${Math.min(0.45, 0.16 + e.weight * 0.08)})`
-          : "rgba(230, 235, 245, 0.04)";
-        ctx.lineWidth = highlighted ? 1 + Math.min(2, e.weight * 0.5) : 1;
+        if (e.isHub) {
+          ctx.strokeStyle = highlighted
+            ? "rgba(94, 234, 212, 0.22)"
+            : "rgba(94, 234, 212, 0.03)";
+          ctx.lineWidth = highlighted ? 1.2 : 0.8;
+        } else {
+          ctx.strokeStyle = highlighted
+            ? `rgba(104, 181, 232, ${Math.min(0.55, 0.2 + e.weight * 0.09)})`
+            : "rgba(230, 235, 245, 0.035)";
+          ctx.lineWidth = highlighted ? 1.2 + Math.min(2, e.weight * 0.5) : 0.9;
+        }
         ctx.stroke();
       }
 
       for (const n of graphData.nodes) {
         const isSelected = selectedNode === n.id;
-        const isActive = !selectedNode || connected.has(n.id);
-        const alpha = isActive ? 1 : 0.28;
+        const isHovered = hoveredNode?.id === n.id;
+        const isActive = !focusId || connected.has(n.id) || n.isCore;
 
         ctx.save();
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = isActive ? 1 : 0.22;
 
-        const grad = ctx.createRadialGradient(n.x, n.y, n.r * 0.2, n.x, n.y, n.r * 1.5);
-        grad.addColorStop(
-          0,
-          isSelected ? "rgba(104, 181, 232, 0.34)" : "rgba(104, 181, 232, 0.14)"
-        );
-        grad.addColorStop(1, "rgba(104, 181, 232, 0)");
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r * 1.5, 0, Math.PI * 2);
-        ctx.fill();
+        if (n.isCore) {
+          const pulse = 1 + Math.sin(time * 0.0024) * 0.08;
+          const grad = ctx.createRadialGradient(n.x, n.y, n.r * 0.2, n.x, n.y, n.r * 2.1 * pulse);
+          grad.addColorStop(0, "rgba(94, 234, 212, 0.34)");
+          grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r * 2.1 * pulse, 0, Math.PI * 2);
+          ctx.fill();
 
-        ctx.fillStyle = isSelected ? "#16283b" : "#101724";
-        ctx.strokeStyle = isSelected ? "#7cc3f2" : "rgba(104, 181, 232, 0.42)";
-        ctx.lineWidth = isSelected ? 2 : 1.2;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+          ctx.fillStyle = "#0e221d";
+          ctx.strokeStyle = isHovered ? "#8ef6e4" : "#5eead4";
+          ctx.lineWidth = isHovered ? 2.4 : 2;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
 
-        ctx.fillStyle = isSelected ? "#ffffff" : "#dce5f5";
-        ctx.font = `600 11px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(n.label, n.x, n.y);
+          ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r + 4.5, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#e6fffb";
+          ctx.font = `700 10.5px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(n.label, n.x, n.y);
+        } else {
+          const radius = isHovered ? n.r * 1.08 : n.r;
+          const grad = ctx.createRadialGradient(n.x, n.y, radius * 0.2, n.x, n.y, radius * 1.6);
+          grad.addColorStop(
+            0,
+            isSelected || isHovered ? "rgba(104, 181, 232, 0.38)" : "rgba(104, 181, 232, 0.14)"
+          );
+          grad.addColorStop(1, "rgba(104, 181, 232, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, radius * 1.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = isSelected ? "#16283b" : "#101724";
+          ctx.strokeStyle = isSelected || isHovered ? "#7cc3f2" : "rgba(104, 181, 232, 0.42)";
+          ctx.lineWidth = isSelected || isHovered ? 2.1 : 1.2;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = isSelected || isHovered ? "#ffffff" : "#dce5f5";
+          ctx.font = `600 11px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(n.label, n.x, n.y);
+        }
 
         ctx.restore();
       }
@@ -1262,16 +1445,27 @@
     function loop(time) {
       if (homeView.style.display !== "none" && mode === "graph") {
         stepPhysics(time);
-        drawGraph();
+        drawGraph(time);
       }
       requestAnimationFrame(loop);
     }
 
     async function init() {
+      whoamiPost = await fetchOptionalWhoami();
+
       try {
         articles = await fetchAllArticles();
       } catch (err) {
-        logsContainer.innerHTML = `<div class="status-msg">failed to load posts/manifest.json</div>`;
+        graphData = buildGraphFromArticles([]);
+        updateHUD();
+        renderLogs();
+        renderFilterChips();
+        const errEl = document.createElement("div");
+        errEl.className = "status-msg";
+        errEl.textContent = "failed to load posts/manifest.json";
+        logsContainer.appendChild(errEl);
+        resizeCanvas();
+        requestAnimationFrame(loop);
         return;
       }
 
