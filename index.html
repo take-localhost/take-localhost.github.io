@@ -3,7 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="take's vault" />
   <title>take's vault — computing & notes</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <style>
     :root {
       --bg: #0b0e14;
@@ -489,7 +497,7 @@
     </header>
 
     <div id="homeView">
-      <div class="tty-line" aria-label="SSH realm switch">
+      <div id="studioTtyLine" class="tty-line" aria-label="SSH realm switch">
         <span class="tty-cmd"><span class="tty-prompt">take@localhost:~$</span> ssh studio</span>
         <a href="./studio.html">connect ↗</a>
       </div>
@@ -886,6 +894,7 @@
     const btnGraph = document.getElementById("btnGraph");
     const btnList = document.getElementById("btnList");
     const homeView = document.getElementById("homeView");
+    const studioTtyLine = document.getElementById("studioTtyLine");
     const postView = document.getElementById("postView");
     const postContentWrap = document.getElementById("postContentWrap");
     const backBtn = document.getElementById("backBtn");
@@ -1046,6 +1055,7 @@
     function showHome(pushHistory = false) {
       postView.style.display = "none";
       homeView.style.display = "block";
+      if (studioTtyLine) studioTtyLine.style.display = "flex";
       modeSwitch.style.display = "inline-flex";
       document.title = "take's vault — computing & notes";
       if (pushHistory) history.pushState({}, "", window.location.pathname);
@@ -1415,6 +1425,12 @@
       else resizeCanvas();
 
       requestAnimationFrame(loop);
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
     }
 
     window.addEventListener("resize", resizeCanvas);
