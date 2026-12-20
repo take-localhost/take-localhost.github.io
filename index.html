@@ -101,7 +101,43 @@
       color: var(--accent);
     }
 
-    .graph-section { margin-top: 12px; }
+    .tty-line {
+      margin-top: 12px;
+      padding: 8px 12px;
+      border: 1px solid rgba(94, 234, 212, 0.24);
+      border-radius: 10px;
+      background: var(--bg-code);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tty-prompt {
+      color: var(--sys);
+      white-space: nowrap;
+    }
+
+    .tty-cmd {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tty-line a {
+      color: var(--sys);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .tty-line a:hover {
+      text-decoration: underline;
+    }
+
+    .graph-section { margin-top: 10px; }
 
     .graph-stage {
       position: relative;
@@ -425,7 +461,7 @@
     }
 
     footer {
-      margin-top: 40px;
+      margin-top: 32px;
       padding-top: 16px;
       border-top: 1px solid var(--line);
       font-family: var(--mono);
@@ -453,6 +489,11 @@
     </header>
 
     <div id="homeView">
+      <div class="tty-line" aria-label="SSH realm switch">
+        <span class="tty-cmd"><span class="tty-prompt">take@localhost:~$</span> ssh studio</span>
+        <a href="./studio.html">connect ↗</a>
+      </div>
+
       <section id="graphSection" class="graph-section">
         <div class="graph-stage" id="graphStage">
           <canvas id="graphCanvas"></canvas>
@@ -493,7 +534,7 @@
     const POSTS_DIR = "./posts";
     const WHOAMI_FILE = "whoami.md";
 
-const FALLBACK_WHOAMI = {
+    const FALLBACK_WHOAMI = {
       file: WHOAMI_FILE,
       title: "whoami",
       date: "SYS",
@@ -510,7 +551,7 @@ const FALLBACK_WHOAMI = {
         "- 哲学者",
         "- デザイナー",
         "- 画家",
-        "- デュエリスト（カードゲーマー）",
+        "- カードゲーマー（デュエリスト）",
         "- 学生",
         "",
         "## このサイトについて",
@@ -745,7 +786,8 @@ const FALLBACK_WHOAMI = {
           const fileRes = await fetch(`${POSTS_DIR}/${encodeURIComponent(fileName)}`, { cache: "no-store" });
           if (!fileRes.ok) return null;
           const text = await fileRes.text();
-          return parseMarkdownPost(text, fileName);
+          const parsed = parseMarkdownPost(text, fileName);
+          return parsed.system ? null : parsed;
         })
       );
       return loaded.filter(Boolean);
@@ -1195,7 +1237,6 @@ const FALLBACK_WHOAMI = {
 
       for (let s = 0; s < steps; s++) {
         const nodes = graphData.nodes;
-        // 1. Repel force (wider spacing so nodes breathe)
         for (let i = 0; i < nodes.length; i++) {
           const a = nodes[i];
           for (let j = i + 1; j < nodes.length; j++) {
@@ -1213,7 +1254,6 @@ const FALLBACK_WHOAMI = {
           }
         }
 
-        // 2. Link spring force (gentle pull, keeps cluster open)
         const idealLen = Math.min(width, height) * (graphTopology === "tree" ? 0.44 : 0.48);
         for (const edge of graphData.edges) {
           const a = map.get(edge.source);
@@ -1230,7 +1270,6 @@ const FALLBACK_WHOAMI = {
           if (b !== draggingNode) { b.vx -= nx * diff; b.vy -= ny * diff; }
         }
 
-        // 3. Soft center gravity + gentle sway + damping
         for (const n of nodes) {
           if (n === draggingNode) continue;
           const swayX = Math.cos(time * n.driftFreq + n.phase) * 0.022 * scale;
@@ -1264,7 +1303,6 @@ const FALLBACK_WHOAMI = {
 
     function drawGraph(time) {
       ctx.clearRect(0, 0, width, height);
-      const map = nodeById();
       const focusId = selectedNode || hoveredNode?.id || null;
 
       const posMap = new Map();
