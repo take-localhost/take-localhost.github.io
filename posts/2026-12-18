@@ -1,0 +1,70 @@
+---
+title: "ローカルLLM実験ログ"
+date: 2026-12-28
+nodes: [AI]
+---
+
+![Acemagic RX16を主軸としたローカルLLM実験環境の全体イメージ](../assets/images/2026-12-24-1.jpeg)
+
+## 概要
+
+`Acemagic RX16`（`Ryzen 7 7735HS` / `DDR5 48GB`）で、`LM Studio` と `DeepSeek Harness` を使ってローカルLLMを動かした実験ログをまとめる[span_1](start_span)[span_1](end_span)[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)。課金なしでどこまで実用になるかを検証した記録であり、内蔵GPU活用とメモリ増設の判断材料として読んでほしい[span_4](start_span)[span_4](end_span)[span_5](start_span)[span_5](end_span)[span_6](start_span)[span_6](end_span)。
+
+**📖 読み方のガイド**
+* **48GB化やモデル選定の背景を知りたい人** 「1. 導入」は飛ばして、「2. メイン解説」から読んで問題ない[span_7](start_span)[span_7](end_span)[span_8](start_span)[span_8](end_span)[span_9](start_span)[span_9](end_span)。
+* **設定手順や速度のコツをすぐ見たい人** 「2. メイン解説」のステップとメモを確認してほしい[span_10](start_span)[span_10](end_span)[span_11](start_span)[span_11](end_span)。
+
+## 1. 導入・メモリ増設とモデル選定の経緯（環境前提向け）
+
+※WindowsやGGUF量子化の前提に馴染みがない場合は、読み飛ばして「2. メイン解説」へ進んでよい[span_12](start_span)[span_12](end_span)[span_13](start_span)[span_13](end_span)[span_14](start_span)[span_14](end_span)。
+
+##### DDR5 48GB化と据え置き判断
+
+`Minisforum UM690` から抜いた `DDR5 32GB` を `RX16` へ移植して `48GB` 化し、ローカル推論の主軸に据えた[span_15](start_span)[span_15](end_span)[span_16](start_span)[span_16](end_span)。
+
+* **モデル本体とKVキャッシュ** `DDR5 48GB` なら、約17〜18GB級のモデルと長文コンテキストをスワップなしで抱えやすい[span_17](start_span)[span_17](end_span)[span_18](start_span)[span_18](end_span)。
+* **`Qwen3-30B-A3B` 続投** `Qwen4-35B-A3B` は `Engram` テーブル込みで `30GB` 超になるため、現行環境では無理に載せ替えず `Qwen3-30B-A3B` を維持する[span_19](start_span)[span_19](end_span)。
+
+##### なぜOllamaではなくLM Studioか
+
+推論基盤は `Radeon 680M` の扱いやすさを優先して組んだ[span_20](start_span)[span_20](end_span)。
+
+1. **内蔵GPUの認識** Windows版 `Ollama` は内蔵GPU活用で詰まりやすく、`CPU` 張り付きになりがちだった[span_21](start_span)[span_21](end_span)。
+2. **ランタイム切替** `LM Studio` ならGUIから `Vulkan llama.cpp (Windows)` を選んで `Radeon 680M` に寄せられる[span_22](start_span)[span_22](end_span)。
+
+![Radeon 680MとLM StudioおよびDeepSeek Harnessの接続構成図](../assets/images/2026-12-24-2.jpeg)
+
+## 2. メイン解説・RX16での構築と運用手順
+
+ここからは `RX16` 上で `DeepSeek Harness` をつなぎ、実用速度を出すまでの手順をまとめる[span_23](start_span)[span_23](end_span)[span_24](start_span)[span_24](end_span)[span_25](start_span)[span_25](end_span)。
+
+1. **モデルとロード設定** `Qwen3-30B-A3B-Instruct-2507`（`Q4_0`）を選び、`Context Length` は `32768`、`GPU Offload` は最大、`Flash Attention` はON、`KV Cache Quantization` は `Q8_0` にする[span_26](start_span)[span_26](end_span)。
+2. **ローカルサーバーとDSH起動** `LM Studio` を `http://127.0.0.1:1234` で起動し、`npx.cmd @deepseek-ai/dsh web` で `DeepSeek Harness` を立ち上げる[span_27](start_span)[span_27](end_span)。
+3. **OpenAI互換で紐付け** `http://localhost:1234/v1` とAPI Identifierを登録し、コンテキスト長を `32K` に合わせて運用する[span_28](start_span)[span_28](end_span)。
+
+![同一チャットスレッド継続によるKVキャッシュ再利用のイメージ](../assets/images/2026-12-24-3.jpeg)
+
+> **💡 ポイント・補足メモ**
+> >
+> * **スレッドを使い切る** 新規チャットの1通目はシステムプロンプト計算に約2分かかるが、2通目以降は `KV Cache` 再利用で約5秒まで落ちる[span_29](start_span)[span_29](end_span)。
+> * **電源とフォルダ管理** 電源は最適なパフォーマンスにし、モデル保存先は `Ollama` と共有せず分離しておく[span_30](start_span)[span_30](end_span)。
+
+## 3. 比較・分類：RX16実験で見えた強みと弱み
+
+スマホで崩れる表を避け、実験で体感したポイントを分ける[span_31](start_span)[span_31](end_span)[span_32](start_span)[span_32](end_span)[span_33](start_span)[span_33](end_span)[span_34](start_span)[span_34](end_span)。
+
+##### 1. 噛み合ったポイント
+
+* **対象：** 下書き、調査、定型コード修正[span_35](start_span)[span_35](end_span)[span_36](start_span)[span_36](end_span)[span_37](start_span)[span_37](end_span)
+* **速度感：** オンメモリ完結と `Q4_0` 最適化でテンポが出る[span_38](start_span)[span_38](end_span)[span_39](start_span)[span_39](end_span)[span_40](start_span)[span_40](end_span)
+* **特徴：** **回数制限ゼロとオフライン完結**が日常作業に効く[span_41](start_span)[span_41](end_span)[span_42](start_span)[span_42](end_span)
+
+##### 2. 割り切ったポイント
+
+* **対象：** 超長文の一括検品、厳密な多段階設計[span_43](start_span)[span_43](end_span)[span_44](start_span)[span_44](end_span)
+* **制約：** 量子化による微細なニュアンス落ちや知識の古さ[span_45](start_span)[span_45](end_span)
+* **特徴：** **64GB化までは無理をしない線引き**で安定性を守る[span_46](start_span)[span_46](end_span)[span_47](start_span)[span_47](end_span)
+
+## まとめ
+
+`RX16` の `DDR5 48GB` と `LM Studio` の組み合わせは、課金なしで回す実験機として十分に現実的だった[span_48](start_span)[span_48](end_span)[span_49](start_span)[span_49](end_span)[span_50](start_span)[span_50](end_span)。まずは `Context Length` とスレッド再利用を固め、重たい検品だけを外部へ逃がす形が扱いやすい[span_51](start_span)[span_51](end_span)[span_52](start_span)[span_52](end_span)。
